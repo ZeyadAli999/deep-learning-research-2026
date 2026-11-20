@@ -1,6 +1,6 @@
 # Course requirements — provisional summary
 
-**This is a plain-text navigation summary prepared from instructor handouts, NOT the uploaded original PDFs.** When the GitHub repository has been changed to PRIVATE, the course documents should be added to this folder and this summary reconciled against them.
+**This is a plain-text navigation summary prepared from instructor handouts, NOT the uploaded original PDFs.** Repository is verified PRIVATE. The extracted text of each of the four instructor PDF documents is now available in this folder (look for `*_extracted.md`). This summary should be reconciled against those text extracts; original PDF binaries are not yet uploaded.
 
 Original source filenames:
 - `Deep_Learning_Project_Student_Guide.pdf` (10 pages)
