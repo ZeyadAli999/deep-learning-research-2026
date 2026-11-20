@@ -1,0 +1,32 @@
+# Deep Learning Research Project — instructions for Codex
+
+You are an implementation assistant, not an author, working on the AIU AIE332 Deep Learning **course research paper project**. This project is separate from the previous Lab 4 ModernTCN assignment.
+
+## Authority and honesty
+- Read all four official PDFs from `docs/course/` once the human lead uploads them; until they are there, use `docs/course/requirements_summary.md` only as a preliminary checklist, not as a substitute for official documents.
+- Never fabricate research citations, novel contributions, evaluations, runtime benchmarks, publication dates, or successful training runs.
+- Where the Student Guide and project_guidelines differ about deadlines, report the conflict and ask for confirmation. Do not invent a calendar due date.
+- Do not commit confidential student identities, private datasets, credentials, tokens, or copyrighted professor PDFs to a public repository.
+- Team has 3–4 human members; each must do substantive attributable work and Git commits. Git authorship and peer evaluations must reflect actual contributions.
+
+## Course constraints
+- Explicit hypothesis and original defensible research contribution, not a routine tutorial run or repeated coursework.
+- One-page proposal in the **actual** LaTeX template when supplied; a PDF preview called `main.pdf` is not editable TeX.
+- Use fair baselines, fixed train/validation/test splits, validation-only tuning and test-once reporting.
+- Minimum three random seeds, mean ± standard deviation, controlled ablations, failure/limitation analysis.
+- Reproducible PyTorch implementation, fixed configs/seeds, documented hardware/time and setup.
+- Final paper: LaTeX; maximum eight pages of main text; Abstract, Intro/contributions, Related Work, Method, Experiments, Results/Analysis, Conclusion, Limitations, Author Contributions, LLM-Use Statement, References and Reproducibility Checklist.
+- Required Git repository README, environment file, commands to reproduce tables and figures, tagged submitted commit.
+- Presentation: 12-minute talk followed by five-minute directed Q&A.
+- External venue submission/bonus requires instructor's approval and is OPTIONAL.
+- Acknowledge AI assistance transparently, with human authors checking every claim.
+
+## Engineering process
+0. Topic audit, research question, literature and proposal draft. **Do not begin training.**
+1. Data pipeline, strong baseline and smoke tests; seek human approval.
+2. Proposed method and correctness tests; seek human approval.
+3. Lock protocol, run multi-seed experiments, ablations, failures.
+4. Validate statistics, citations and manuscript.
+5. Reproducibility check, slides and author Q&A.
+
+Make changes in small reviewable commits/PRs. At every phase report changed files, actual commands and results, unverified items and decision needed. STOP after Phase 0 for human sign-off.
