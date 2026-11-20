@@ -1,0 +1,25 @@
+# Course requirements — provisional summary
+
+**This is a plain-text navigation summary prepared from instructor handouts, NOT the uploaded original PDFs.** When the GitHub repository has been changed to PRIVATE, the course documents should be added to this folder and this summary reconciled against them.
+
+Original source filenames:
+- `Deep_Learning_Project_Student_Guide.pdf` (10 pages)
+- `project_guidelines.pdf` (9 pages)
+- `main.pdf` (5-page PDF PREVIEW of LaTeX template; many TODOs; not editable source)
+- `review_form.pdf` (2 pages; reviewer scoring form, not a student submission form)
+
+## What the handouts require
+- Research project in team of 3–4 students; paper, real implementation, Git repo, contribution records, peer evaluations and every-member oral presentation.
+- Clear original research question and scientific method; paper reviewed with NeurIPS/ICLR-style rubric.
+- Full experimental protocol, fair baselines, at least 3 random seeds, mean ± std, ablations, careful failure analysis.
+- One-page proposal PDF, interim draft for mock review, final named PDF and LaTeX source, linked/tagged Git commit and individual peer evaluations.
+- Final paper: at most 8 main-text pages, prescribed sections, citations BibTeX, AI-use disclosure, reproducibility checklist.
+- 12-minute team presentation + 5-minute Q&A, everyone participates.
+- Grading 12 marks total: report/writing 2; novelty/method/experimental design 4; implementation/rigor/analysis 4; presentation/individual 2. Optional publication submission bonus requires instructor sign-off.
+
+## Important unresolved contradiction
+The Student Guide calls stages Day 3 / 7 / 19 / 26 / 28–30, starting from Day 1 of guide release. The separate project_guidelines names Weeks 2 / 4 / 8 / 12 / 13. **Do not assert a calendar date without instructor confirmation.**
+
+Other blockers: no provided actual `report_template.zip`; instructor has not confirmed precise course LMS upload links; record actual team-member roles and IDs only after repo is Private.
+
+Do NOT treat this summary as a replacement for reading and citing the official PDFs.
