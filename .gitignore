@@ -1,0 +1,28 @@
+# Python / notebooks
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+# Local experiments: tracked configs and analysis scripts are preferred
+checkpoints/
+runs/
+outputs/
+*.ckpt
+*.pth
+*.pt
+# Credentials and large datasets
+data/raw/
+data/cache/
+*.key
+*.pem
+# LaTeX aux
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
