@@ -1,7 +1,7 @@
 # Phase 0 — Start in Codex
 
-1. **Security first:** In GitHub → Settings → General → Danger Zone → Change repository visibility, change this repository from Public to **Private**. Only an authorized owner should do this.
-2. Upload the four instructor PDFs to `docs/course/` after the repository is private: `Deep_Learning_Project_Student_Guide.pdf`, `project_guidelines.pdf`, `main.pdf`, and `review_form.pdf`.
+1. **Security verified:** the repository is already **PRIVATE**. Keep it private, especially if adding PDFs, IDs or student data.
+2. Four source-text extracts from the actual instructor PDFs have already been added to `docs/course/`; Codex can read them now. Original PDF binaries are optional for phase-0 text review but are still needed to inspect exact visual/layout material.
 3. Find the real editable course `report_template.zip` on the LMS and keep it for the LaTeX proposal/paper.
 4. Open [Codex](https://chatgpt.com/codex), select this GitHub repository, and use the full prompt in `TASK_01_COPY_TO_CODEX.md`.
 5. Ask Codex to open a reviewable PR with the Phase 0 files, **without expensive training**.
