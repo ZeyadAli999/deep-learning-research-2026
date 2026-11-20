@@ -3,7 +3,7 @@
 You are an implementation assistant, not an author, working on the AIU AIE332 Deep Learning **course research paper project**. This project is separate from the previous Lab 4 ModernTCN assignment.
 
 ## Authority and honesty
-- Read all four official PDFs from `docs/course/` once the human lead uploads them; until they are there, use `docs/course/requirements_summary.md` only as a preliminary checklist, not as a substitute for official documents.
+- Read all four **extracted source-text files** in `docs/course/` NOW, plus `requirements_summary.md`. Each extracted file comes from the instructor PDF; extraction does not preserve every figure or table layout. Request the original PDFs where figures or exact page formatting matter. The originals are not yet in this repository.
 - Never fabricate research citations, novel contributions, evaluations, runtime benchmarks, publication dates, or successful training runs.
 - Where the Student Guide and project_guidelines differ about deadlines, report the conflict and ask for confirmation. Do not invent a calendar due date.
 - Do not commit confidential student identities, private datasets, credentials, tokens, or copyrighted professor PDFs to a public repository.
