@@ -1,6 +1,6 @@
 # Codex Task 01 — Research audit and initial proposal
 
-You are working on the **Deep Learning (AIE332) course research-paper project**, NOT the older Lab 4 ModernTCN submission. Read `AGENTS.md`, `README.md`, and `docs/course/requirements_summary.md` and all four original PDFs after they are available. This is a 3–4-student project. Do NOT train yet.
+You are working on the **Deep Learning (AIE332) course research-paper project**, NOT the older Lab 4 ModernTCN submission. Read `AGENTS.md`, `README.md`, `docs/course/requirements_summary.md` and all four `docs/course/*_extracted.md` source-text files NOW. They are extracted from the original uploaded instructor PDFs; ask for the PDF itself if any visual detail matters. This is a 3–4-student project. Do NOT train yet.
 
 ## Goal
 Research and critically assess THREE small, meaningful Deep Learning research ideas that can be investigated on a free Colab T4 GPU in the project's available time. The main goal is a defensible, tightly scoped original contribution, not copying an existing tutorial.
@@ -10,7 +10,7 @@ Research and critically assess THREE small, meaningful Deep Learning research id
 Find two different viable alternatives. Avoid resubmitting any earlier ModernTCN lab code/data/results or graduation-project work as new course work.
 
 ## Create
-- `docs/requirements_audit.md`: source-specific course requirements, deadlines disagreement and missing inputs; clearly mark provisional details if original PDFs are not present.
+- `docs/requirements_audit.md`: source-specific course requirements, deadlines disagreement and missing inputs; clearly note that exact PDF images/layout have not been reviewed; source text has been extracted.
 - `docs/topic_shortlist.md`: 3 candidates ranked; RQ, testable hypothesis, verified closest 3–5 papers or marked *unverified*, datasets/licenses, baselines, metrics, ablations, failure cases, compute/novelty risk.
 - `docs/recommended_topic.md`: best topic, strong skeptic objections, and how to test a meaningful contribution.
 - `docs/proposal_draft.md`: one-page proposal content (problem, hypothesis, closest papers/gap, dataset, baselines/metrics, compute, target venue + fallback workshop); do not invent venue deadlines.
