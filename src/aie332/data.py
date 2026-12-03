@@ -93,7 +93,7 @@ def channel_stats(images, split, batch_size=256):
     std = np.sqrt(np.maximum(0, square_total / count - mean ** 2))
     if np.any(std <= 0):
         raise ValueError("Training channel standard deviation must be positive")
-    return tuple(mean), tuple(std)
+    return tuple(map(float, mean)), tuple(map(float, std))
 
 
 def excluded_ids(csv_text, *, within_test, test_count=10000):
