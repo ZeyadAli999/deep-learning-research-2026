@@ -1,0 +1,4 @@
+# Research runtime verified on CPython 3.12.7 with PyTorch 2.11.0+cu128 on CPU.
+numpy==2.4.4
+torch==2.11.0
+pytest==8.4.2
