@@ -1,6 +1,8 @@
 # AIE332 research bootcamp — Phase 0 (2026-12-03)
 Status: research design only; no implementation or training approved. This plan supersedes the old Phase 0 task for this bootcamp; preserve prior work. The team's approval and real contributions are required. Aim for rigorous, feasible course work, not a guaranteed grade/publication.
 
+**Current direction after TASK 01R.** The [final protocol](FINAL_PROTOCOL.md) and [Kaggle compute plan](COMPUTE_PLAN.md) govern this project after review approval. The original topic shortlist is historical. [TASK 02](TASK_02_IMPLEMENTATION_PLAN.md) is ready for an explicit implementation decision.
+
 ## Source audit (original PDFs inspected in ChatGPT)
 - Student Guide pp.1–3: 3–4 students; accepted deep-learning research types; meaningful extension/empirical study is allowed; one-page proposal, 3–5 closest papers, venue + workshop fallback, compute; no tutorial reruns or repeated coursework.
 - Student Guide pp.3–5: predefined research questions, fair baselines and equal tuning effort, at least three seeds mean ± sample SD, validation-only tuning, ablations, Git contributions; mock full draft; final named PDF + LaTeX source + tagged repo + confidential peer evaluation per member; 12-minute talk + 5-minute Q&A, everyone presents; instructor's course template only, <=8 main-text pages (Introduction through Conclusion); BibTeX and explicit AI disclosure.
@@ -13,10 +15,12 @@ Status: research design only; no implementation or training approved. This plan 
 ## Current blockers
 1. Confirm actual deadline and submission route, proposal/mock-review status, team names/roles (3–4).
 2. Obtain actual report_template.zip. Do not use Word, fabricate source or copy main.pdf sample results.
-3. Final topic and novelty not approved. GPU availability, actual local driver/PyTorch compatibility and Codex account access not yet verified.
+3. Direction A is conditionally accepted. Final approval, CIFAR-10 usage terms, actual Kaggle account preflight and a measured Kaggle pilot remain open.
 4. Original PDF text extracts are already on main under docs/course; check against originals for formatting and figures.
 
-## Working research directions (provisional, not novelty claims)
+## Historical research shortlist
+
+The following records Phase 0A alternatives. The current Direction A protocol separates cutoff transfer from rank-versus-random allocation and uses CIFAR ResNet-20. Follow the final protocol for experimental arms, train/test custody and pass accounting.
 A. Conditional recommendation: budget-matched selective test-time augmentation (TTA, not test-time weight adaptation) under unseen image corruptions. Specifically compare clean-validation vs source-corruption-validation threshold transfer, at matched inference budgets on prespecified held-out corruption families. The basic selective idea is already published (https://doi.org/10.1016/j.ins.2023.119148); do NOT claim to invent confidence gating. Related: https://arxiv.org/abs/2011.11156, https://proceedings.neurips.cc/paper/2019/hash/8558cb408c1d76621371888657d2eb1d-Abstract.html, https://danhendrycks.com/robustness/, https://www.nature.com/articles/s41598-026-62059-4. Need recent closest-work search and a real distinct question. CIFAR-10-C is 2.9 GB as full archive https://zenodo.org/records/2535967; verify licenses, storage, network and possible officially available subsets. Use disjoint TRAIN-derived validation images, never tune on official test corruption results or reuse the same underlying images across val/test. Thresholds fixed before held-out evaluation. Comparators: single view, fixed views, random gate matched budget, uncertainty-based selective prior comparator, proposed variant only if meaningful. Report accuracy/error, average forward passes, actual timed latency (if reliable), calibration only if needed, flips and severity; use 3 independent training seeds, same underlying model per paired policy. No claims until measured.
 B. Low-label transfer-learning study: frozen head vs last-block fine-tuning with matched budget under prespecified shift; investigate an actual gap, not ordinary fine-tuning comparison. Needs 3–5 verified close sources and meaningful contribution.
 C. Calibration transfer between disjoint corruption families: compare pre-specified calibration protocols, confidence reliability and failure modes. Lower compute but substantial existing work, e.g. https://arxiv.org/abs/2507.07780; investigate genuine extension or reject.
@@ -24,18 +28,18 @@ Choose one only. A narrow, honest negative result can qualify if it addresses a 
 
 ## Phase gates
 0A: source audit + topic shortlist/closest papers + one recommendation; no code/installs/training. Human approval.
-0B: finalized proposal and protocol (research questions, split manifest, licenses, seed list, metrics, equal tuning budget, test lock, statistical analysis, venue deadlines checked), read-only local environment preflight. Human approval.
+0B: finalize proposal and protocol, document pending rights and venue evidence, and plan actual Kaggle account preflight. Human approval.
 1: data pipeline + baseline + small smoke/overfit sanity checks, leakage audit. Human review.
-2: method/ablation implementation, tests, timed pilot, lock resource budget; review before full runs.
+2: method/ablation implementation and tests, separately authorized timed Kaggle pilot and resume check, and measured resource lock before full-run review.
 3: actual 3-seed runs, resumable checkpoints, raw result logs; no test-set decisions. Review raw evidence.
 4: frozen final evaluation, tables/figures from logs, analysis, LaTeX paper, audit citations and checklist.
 5: clean-environment reproduction, tagged commit, team review + rehearsal and mock defense.
 
-If due Dec 6: compress to about 60–72 hours maximum, not a promise. Prioritize one modest question, one dataset and appropriate baselines, parallel work by students; no heavy architecture training or UI. Reserve final ~25% of remaining time for evaluation, paper and defense. Pilot measured runtime determines full-run budget; if projected schedule exceeds time, reduce scope BEFORE looking at test results, never drop required seeds or fairness. Confirm extension/late policy if needed.
+December 6 remains an unconfirmed planning date. Use the measured pilot and confirmed course schedule for the full-run decision. Reserve the final quarter for writing and defense. Any protocol revision requires review before official test inference.
 
 ## Tool strategy
 ChatGPT review + GitHub connector verified private/read/write on Dec 3. Codex local desktop/CLI preferred to inspect RTX 3050 4GB and run smoke tests; user must open/connect repo and approve access. Codex cloud GPU availability NOT assumed. Check actual model picker and usage; recommended GPT-6.2 Sol Medium for routine engineering, High for difficult audit; GPT-6.2 Astra only for unresolved high-risk issues if available; lighter GPT-6 Luna/Terra if available for routine tasks. Sources: https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex and https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits. Standard speed, avoid redundant context, no paid upgrades/credits without explicit consent.
-Local preflight later: git version/status/remotes; python --version, nvidia-smi, torch version, torch.cuda.is_available(), GPU name and memory; verify actual supported PyTorch/CUDA wheel at https://pytorch.org/get-started/locally/. Use venv, no global/system changes without consent. CPU tests; use local GPU for small pilot, batch size 8 or 16 as tentative starting points, AMP if numerically stable, measure memory/throughput before scaling. Colab/Kaggle are optional: limits and GPU availability dynamic (https://research.google.com/colaboratory/faq.html, https://www.kaggle.com/docs/notebooks). Check account quotas firsthand before scheduling. Avoid automation bypass. Checkpoint after each epoch/run to safe storage; track configs and outputs with SHA, record actual wall time.
+Use private Kaggle for timed pilot training, three sequential single-GPU fits, heavy experiments and final inference. Use local CPU for development and unit tests and the RTX 3050 4 GB only for lightweight smoke and sanity checks. Check the actual account, runtime, data route and checkpoint recovery according to the current [compute plan](COMPUTE_PLAN.md).
 GitHub + official docs sufficient now. Context7 optional if actual API/version uncertainty arises (https://context7.com/guides/codex-mcp-setup); do not install unnecessary MCPs or ask for tokens in chat. CSV/JSONL experiment logs + Matplotlib; no W&B/DVC/MLflow required. Use notebook/cloud as launcher only, not source of truth.
 
 ## Shared project convention (only create after approval)
