@@ -1,0 +1,14 @@
+{
+  "seeds": [17, 41, 83],
+  "epochs": 30,
+  "effective_batch": 128,
+  "initial_lr": 0.1,
+  "momentum": 0.9,
+  "weight_decay": 0.0005,
+  "validation_per_class": 500,
+  "test_count": 10000,
+  "test_subset": 2400,
+  "chunk_size": 120,
+  "corruptions": ["motion_blur", "defocus_blur", "jpeg_compression", "pixelate"],
+  "severities": [2, 4]
+}

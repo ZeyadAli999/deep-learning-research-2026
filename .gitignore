@@ -26,3 +26,9 @@ data/cache/
 *.out
 *.toc
 *.synctex.gz
+*.npz
+*.npy
+kaggle.json
+access_token
+.kaggle/
+run-artifacts/
