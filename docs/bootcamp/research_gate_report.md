@@ -1,5 +1,7 @@
 # TASK 00 research gate
 
+**Historical Phase 0A report.** The source audit and dated observations are preserved. The [TASK 01 protocol](FINAL_PROTOCOL.md) supersedes the provisional ResNet-18, threshold-plus-quota design and SA-TTS-style proxy below. The binding TASK 01R [compute plan](COMPUTE_PLAN.md) assigns pilot training, full training, heavy experiments and final inference to private Kaggle. The local RTX 3050 observation records lightweight smoke-test hardware.
+
 **Recommendation for scientific review, 3 December 2026.** Choose A, a controlled study of whether selective test-time augmentation (TTA) thresholds fitted on clean or corrupted validation images preserve an inference budget on unseen corruption families. Test accuracy separately under an identical, enforced budget. This is a conditional GO for protocol design and a HOLD on implementation. The empirical question is defensible at course scope. Data-use terms, the schedule and pilot feasibility remain open.
 
 ## Course requirements and source status

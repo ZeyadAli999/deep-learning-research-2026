@@ -6,7 +6,7 @@ You are an implementation assistant, not an author, working on the AIU AIE332 De
 - Read all four **extracted source-text files** in `docs/course/` NOW, plus `requirements_summary.md`. Each extracted file comes from the instructor PDF; extraction does not preserve every figure or table layout. Request the original PDFs where figures or exact page formatting matter. The originals are not yet in this repository.
 - Never fabricate research citations, novel contributions, evaluations, runtime benchmarks, publication dates, or successful training runs.
 - Where the Student Guide and project_guidelines differ about deadlines, report the conflict and ask for confirmation. Do not invent a calendar due date.
-- Do not commit confidential student identities, private datasets, credentials, tokens, or copyrighted professor PDFs to a public repository.
+- Keep confidential student identities, datasets, model checkpoints, credentials, tokens and copyrighted professor PDFs out of Git. Keep research notebooks, data inputs and run artifacts private. Confirm permission before data acquisition or redistribution.
 - Team has 3–4 human members; each must do substantive attributable work and Git commits. Git authorship and peer evaluations must reflect actual contributions.
 
 ## Course constraints
@@ -20,6 +20,12 @@ You are an implementation assistant, not an author, working on the AIU AIE332 De
 - Presentation: 12-minute talk followed by five-minute directed Q&A.
 - External venue submission/bonus requires instructor's approval and is OPTIONAL.
 - Acknowledge AI assistance transparently, with human authors checking every claim.
+
+## Compute and approvals
+
+- Use private Kaggle notebooks for timed pilot training, full training, heavy experiments and final inference. Run the three seeds sequentially on one verified GPU. Local CPU is for development and unit tests. The local RTX 3050 4 GB is reserved for lightweight smoke and sanity checks.
+- Follow the current [protocol](docs/bootcamp/FINAL_PROTOCOL.md) and [compute plan](docs/bootcamp/COMPUTE_PLAN.md). Pin the source bundle to a Git commit and verify dependencies, input permissions, accelerator access, quota, session limits, and checkpoint persistence and recovery in the actual Kaggle account. Treat platform specifications and estimated runtimes as unverified until measured for the approved runs.
+- TASK 02 requires explicit human approval and covers implementation and synthetic checks. Real-data acquisition, the Kaggle pilot, full training and final test evaluation each remain gated as described in the compute plan. Keep PR #3 in draft and main unchanged during this review.
 
 ## Engineering process
 0. Topic audit, research question, literature and proposal draft. **Do not begin training.**
