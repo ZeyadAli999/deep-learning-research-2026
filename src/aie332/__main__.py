@@ -3,7 +3,7 @@
 import argparse
 import json
 import re
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -17,7 +17,7 @@ from .provenance import atomic_write, canonical_json, file_digest
 from .scoring import policy_metrics
 from .training import TrainingConfig, fit
 
-_SMOKE_CONFIG = TrainingConfig(epochs=2, effective_batch=4, physical_batch=2)
+_PROTOCOL_PATH = Path(__file__).resolve().parents[2] / "configs" / "protocol.json"
 
 
 def _training_fixture():
@@ -35,16 +35,16 @@ def _unlabeled_target():
 
 def _train(args):
     images, labels, split = _training_fixture()
-    fit(images, labels, split, _SMOKE_CONFIG, seed=args.seed, source_sha=args.source_sha,
+    fit(images, labels, split, args.config, seed=args.seed, source_sha=args.source_sha,
         directory=args.directory, device="cpu", until_epoch=args.until_epoch, resume=args.resume)
 
 
 def _infer(args):
     images, _, split = _training_fixture()
-    identity = run_identity(args.seed, asdict(_SMOKE_CONFIG), args.source_sha, split.sha256)
+    identity = run_identity(args.seed, asdict(args.config), args.source_sha, split.sha256)
     best_path = args.directory / "best.ckpt"
     last = load_checkpoint(args.directory / "last.ckpt", identity)
-    if last["next_epoch"] != _SMOKE_CONFIG.epochs:
+    if last["next_epoch"] != args.config.epochs:
         raise ValueError("Complete the synthetic fixture epochs before inference")
     best = load_checkpoint(best_path, identity)
     if best["epoch"] != last["best_epoch"] or any(
@@ -78,10 +78,15 @@ def _score(args):
 
 
 def main():
+    protocol = json.loads(_PROTOCOL_PATH.read_text(encoding="utf-8"))
+    recipe = TrainingConfig(
+        **{key: protocol[key] for key in ("epochs", "effective_batch", "initial_lr", "momentum", "weight_decay")},
+        physical_batch=protocol["effective_batch"],
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", type=Path, required=True)
     parser.add_argument("--source-sha", required=True)
-    parser.add_argument("--seed", type=int, choices=(17, 41, 83), default=17)
+    parser.add_argument("--seed", type=int, choices=protocol["seeds"], default=protocol["seeds"][0])
     phases = parser.add_subparsers(dest="command", required=True)
     training = phases.add_parser("synthetic-train")
     training.add_argument("--resume", action="store_true")
@@ -94,6 +99,7 @@ def main():
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.source_sha):
         parser.error("--source-sha must be the full lowercase Git commit ID")
+    args.config = replace(recipe, epochs=2, effective_batch=4, physical_batch=2)
     torch.set_num_threads(1)
     args.action(args)
 

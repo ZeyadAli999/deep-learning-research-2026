@@ -1,6 +1,8 @@
 """Fixed-recipe training and validation, with epoch-boundary replay."""
 
+import hashlib
 import math
+import platform
 import random
 import time
 from dataclasses import asdict, dataclass
@@ -40,7 +42,8 @@ def seed_run(seed, device):
     np.random.seed(seed)
     torch.random.default_generator.manual_seed(seed)
     if device.type == "cuda":
-        torch.cuda.manual_seed(seed)
+        with torch.cuda.device(device):
+            torch.cuda.manual_seed(seed)
 
 
 def epoch_ids(ids, seed, epoch):
@@ -129,7 +132,10 @@ def fit(images, labels, split, config, *, seed, source_sha, directory, device, u
     if last.exists() != resume:
         raise ValueError("Choose a fresh run directory or explicitly request resume")
     metadata = asdict(config)
-    runtime = {"device": device.type, "torch": str(torch.__version__), "numpy": np.__version__}
+    runtime = {
+        "device": device.type, "torch": str(torch.__version__), "numpy": np.__version__,
+        "python": platform.python_version(), "deterministic": torch.are_deterministic_algorithms_enabled(),
+    }
     if device.type == "cuda":
         runtime.update({"cuda": torch.version.cuda, "gpu": torch.cuda.get_device_name(device)})
     identity = run_identity(seed, metadata, source_sha, split.sha256)
@@ -141,13 +147,18 @@ def fit(images, labels, split, config, *, seed, source_sha, directory, device, u
     )
     scaler = torch.amp.GradScaler(device.type, enabled=config.amp)
     stats = channel_stats(images, split)
+    inputs_sha256 = hashlib.sha256()
+    for values in (images, labels):
+        inputs_sha256.update(f"{values.dtype}:{values.shape}".encode("ascii"))
+        inputs_sha256.update(memoryview(np.ascontiguousarray(values)).cast("B"))
+    inputs_sha256 = inputs_sha256.hexdigest()
     history = []
     best_accuracy, best_epoch, best_model = -1.0, None, None
     start = 0
     if resume:
         state = load_checkpoint(last, identity)
-        if state["runtime"] != runtime or state["stats"] != stats:
-            raise ValueError("Checkpoint runtime or normalization mismatch")
+        if state["runtime"] != runtime or state["inputs_sha256"] != inputs_sha256 or state["stats"] != stats:
+            raise ValueError("Checkpoint runtime, inputs or normalization mismatch")
         start = state["next_epoch"]
         if start > stop:
             raise ValueError("Requested horizon precedes saved epoch")
@@ -190,6 +201,7 @@ def fit(images, labels, split, config, *, seed, source_sha, directory, device, u
         })
         state = {
             "identity": identity, "config": metadata, "runtime": runtime, "stats": stats,
+            "inputs_sha256": inputs_sha256,
             "next_epoch": epoch + 1, "history": history,
             "best_accuracy": best_accuracy, "best_epoch": best_epoch, "best_model": best_model,
             "model": _model_snapshot(model), "optimizer": optimizer.state_dict(),

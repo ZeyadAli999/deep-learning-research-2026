@@ -127,6 +127,10 @@ def test_reject_corruption_and_all_provenance_mismatches(synthetic_run):
         identity[field] = "wrong"
         with pytest.raises(ValueError, match="provenance"):
             load_checkpoint(checkpoint, identity)
+    changed_labels = labels.copy()
+    changed_labels[split.train[0]] ^= 1
+    with pytest.raises(ValueError, match="inputs"):
+        fit(images, changed_labels, split, config, directory=root, resume=True, **options)
     full_payload = checkpoint.read_bytes()
     for payload in (full_payload[:50], full_payload[:-1] + bytes([full_payload[-1] ^ 1])):
         checkpoint.write_bytes(payload)
