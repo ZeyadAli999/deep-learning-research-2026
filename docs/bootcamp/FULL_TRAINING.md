@@ -14,3 +14,26 @@ The [anchored scientific review](https://github.com/ZeyadAli999/deep-learning-re
 The runtime check reproduced the pilot digest from the saved evidence. The first Windows CPU test run hit CUDA initialization and serialization memory errors. With CUDA hidden and CPU thread counts set to one, `python -m pytest -q --tb=short` passed 37 tests in 31.67 seconds. The figure generator also passed a synthetic-input smoke test using Matplotlib 3.10.9.
 
 Each private job invokes `python -m aie332.study train` with `--until-epoch 30`, its assigned seed and the verified approval, source and train manifest. The Kaggle CLI submitted each execution with `--accelerator NvidiaTeslaT4 --timeout 1800` after an offline, private `--no-run` version checked the mounts. See the [data-use record](CIFAR_DATA_ROUTE.md#cifar-10-c-deposit-and-evaluation-scope) for the separate CIFAR-10-C deposit review.
+
+## Completed runs
+
+All three exact Kaggle versions finished on December 4 Cairo time. The verifier retrieved and matched the SHA-256 of each run's complete epoch log, last checkpoint, best checkpoint and frozen manifest. It checked all 30 epochs, the learning-rate history, the shared source, split and runtime pins, the checkpoint states, and the earliest epoch attaining maximum validation accuracy. The three fits ran in sequence with no GPU retries. Checkpoints and frozen manifests remain in private Kaggle outputs and the private local verification directory.
+
+| Seed | Private job version | App wall time (s) | Peak VRAM allocated / reserved (MiB) | Validation-selected epoch | Selected accuracy | Selected loss | Epoch-30 accuracy | Epoch-30 loss |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 17 | `aie332-t06-seed17/2` | 871.54 | 345.8 / 472.0 | 29 | 90.58% | 0.28108 | 90.52% | 0.28038 |
+| 41 | `aie332-t06-seed41/2` | 903.98 | 345.8 / 472.0 | 30 | 90.52% | 0.29914 | 90.52% | 0.29914 |
+| 83 | `aie332-t06-seed83/2` | 839.25 | 345.8 / 472.0 | 30 | 90.76% | 0.28849 | 90.76% | 0.28849 |
+| **Mean ± sample SD** | | | | | **90.62 ± 0.12 pp** | **0.28957 ± 0.00908** | **90.60 ± 0.14 pp** | **0.28934 ± 0.00941** |
+
+Epochs in the table start at one. Loss is the cross-entropy at the accuracy-selected checkpoint or at epoch 30 as indicated. The three launcher wall times total **43.58 minutes**. Rounded Kaggle account usage rose from 0.12 to 0.88 GPU hours during TASK 06, a difference of approximately **45.6 GPU minutes**. All three jobs respected the individual 30-minute cap and the 120-minute stage budget.
+
+| Seed | Frozen clean threshold (nats) | Frozen noisy threshold (nats) | Clean trigger | Noisy trigger |
+|---:|---:|---:|---:|---:|
+| 17 | 0.0152276200 | 0.7478363216 | 50.00% | 50.00% |
+| 41 | 0.0217393702 | 0.7386879921 | 50.00% | 50.00% |
+| 83 | 0.0144448793 | 0.5851107240 | 50.00% | 50.00% |
+
+Both thresholds were fitted with training-derived held-out images after checkpoint selection. The trigger rates describe their corresponding validation sets. The [epoch table](../../paper/results/task06/epochs.csv) contains all 90 records and phase timings. The [summary](../../paper/results/task06/summary.json) stores full-precision values, checkpoint and freeze-manifest hashes, and runtime metadata. The [vector figure](../../paper/results/task06/training-curves.pdf) marks the accuracy-selected epoch on each validation curve with an open circle. It was rendered and visually checked.
+
+TASK 06 stopped before official test access, CIFAR-10-C acquisition, test inference or scoring. Locked final evaluation requires separate approval and confirmation of the upstream CIFAR-10-C usage scope in the data-use record.
