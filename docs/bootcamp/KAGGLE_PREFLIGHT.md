@@ -70,3 +70,7 @@ On December 4 at 18:43 Cairo time, the authenticated CLI reported the existing c
 The user reported instructor approval for the project, CIFAR-10/CIFAR-10-C and Kaggle cloud training. Source and platform clearance and explicit pilot approval remain separate. See the [CIFAR route](CIFAR_DATA_ROUTE.md) and [pilot readiness notes](PILOT_READINESS.md). Final submission is December 20, 2026 in IEEEtran conference format, with a December 18 internal target.
 
 At 19:07 Cairo time on December 4, one status check of the existing corrected version `aie332-t03-start-4b94555/2` returned `QUEUED`. No duplicate was submitted. Corrected artifacts and fresh-session numerical differences remain unavailable. The recovery uses source `4b945559d27fb5b7c7f40ad3aba50fc0897a9291` and the existing tolerances.
+
+## TASK 05 status
+
+At 19:17:54 Cairo time on December 4, the CLI reported the same corrected version `QUEUED`. Account GPU quota remained 0.03 hours used and 29.97 hours available. The corrected checkpoints could not be retrieved. No duplicate was submitted. The [scientific review](https://github.com/ZeyadAli999/deep-learning-research-2026/pull/5#pullrequestreview-6193407353) calls for a queue review after 20:08 Cairo time if the run has yet to start, and requires confirmed termination before considering a replacement.

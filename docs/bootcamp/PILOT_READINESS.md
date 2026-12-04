@@ -2,6 +2,8 @@
 
 The [pilot launcher](../../src/aie332/pilot.py) has a bounded start stage and a separate fresh-session continuation check. The user reports instructor approval for this academic project, CIFAR-10 and CIFAR-10-C, and Kaggle cloud training. The pilot stays gated on corrected synthetic recovery, documented source and platform clearance for the data route, and explicit execution approval. [Synthetic preflight](KAGGLE_PREFLIGHT.md) · [Data route](CIFAR_DATA_ROUTE.md)
 
+TASK 05 supplies conditional authorization for acquisition, private staging and the measured pilot. This authorization takes effect when the synthetic recovery passes and the team confirms the basis for the necessary private Kaggle copies. Full training remains a separate approval.
+
 ## CIFAR-10 terms and conditional private route
 
 - **Original release.** The University of Toronto page identifies the authors, describes the official splits, gives downloadable archives and checksums, and requests citation of Alex Krizhevsky's 2009 technical report. It does not state a comprehensive image license or an express grant for uploading the pixels to a third-party cloud. Record the terms as **unspecified at the original source**. [Toronto release](https://www.cs.toronto.edu/~kriz/cifar.html)
