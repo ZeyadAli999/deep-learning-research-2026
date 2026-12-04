@@ -74,3 +74,19 @@ At 19:07 Cairo time on December 4, one status check of the existing corrected ve
 ## TASK 05 status
 
 At 19:17:54 Cairo time on December 4, the CLI reported the same corrected version `QUEUED`. Account GPU quota remained 0.03 hours used and 29.97 hours available. The corrected checkpoints could not be retrieved. No duplicate was submitted. The [scientific review](https://github.com/ZeyadAli999/deep-learning-research-2026/pull/5#pullrequestreview-6193407353) calls for a queue review after 20:08 Cairo time if the run has yet to start, and requires confirmed termination before considering a replacement.
+
+## Corrected start and recovery
+
+At 20:08:20 Cairo time on December 4, the CLI reported `aie332-t03-start-4b94555/2` complete. The corrected start ran in 9.797 s on one Tesla T4 (15,360 MiB) with Python 3.13.16, NumPy 2.1.3, PyTorch 2.11.0+cu130, CUDA 13.0 and cuDNN 92700. Peak allocated and reserved VRAM were 102,164,480 and 121,634,816 bytes. Finite training, frozen inference BatchNorm and four matched costs of 360 passes each passed. Actual cache work was 600 forwards. Retrieval took 8.853 s and every declared artifact hash matched.
+
+| Corrected start artifact | SHA-256 |
+|---|---|
+| `start-last.ckpt` | `9a4fdc715eeb189787c2004c2a374ac6c39bb01faf0c36914f59e59cfd5adafa` |
+| `start-best.ckpt` | `e37b61f93ea8e4c34ab1f50efa6405f27be4349dac2bf307e4f3b1047b7bc107` |
+| `reference-last.ckpt` | `31026eedc297dd2163140b4f6efc925c2ac438ad685e2de6c01dd29fd9ffecc2` |
+| `start-epochs.jsonl` | `9e42b54edda4ea2add27aebc32bfadeec7cca846760537783231111952516409` |
+| `evidence.json` | `ddc28d7c5d7a7a9e76601704cd0bee38075282331dbfdb3796ee0a875b31a446` |
+
+The two verified recovery checkpoints were the only files in the private recovery input version 1. Upload and ready status took 20.876 s. Read-back metadata confirmed private inputs, a private notebook and internet disabled. The recovery verifier uses source `4b945559d27fb5b7c7f40ad3aba50fc0897a9291` and the original bundle digest `2f57bc4e3372cb488c2c47aee236fd0fdbb475a141efe06f21c8e995abcb2c08`. The single GPU recovery version `aie332-t03-resume-4b94555/2` was submitted at 20:10:08 Cairo time with a 180 s cap and unchanged tolerances. Version 1 was saved with `--no-run` to verify configuration. Account GPU usage after the corrected start was 0.04 hours, with 29.96 available.
+
+At 20:28:01 Cairo time the exact recovery version was still `QUEUED`, with no files or logs available and 0.04 GPU hours used on the account. The numerical recovery comparison is pending. No duplicate GPU job was submitted.
