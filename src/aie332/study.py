@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
+import torch
 
 from .checkpoints import load_checkpoint, run_identity
 from .data import ordered_ids
@@ -17,7 +18,7 @@ from .inference import (
 )
 from .model import CifarResNet20
 from .pilot import load_pilot_inputs
-from .preflight import runtime
+from .preflight import runtime, runtime_profile_sha256
 from .provenance import atomic_write, canonical_json, digest, file_digest
 from .scoring import chunk_totals, paired_analysis, policy_metrics
 from .training import TrainingConfig, fit
@@ -52,6 +53,13 @@ def read_approval(path, sha, scope, source_sha):
     verified(Path(__file__).resolve().parents[2] / "configs" / "protocol.json",
              approval.get("protocol_sha256"))
     return approval
+
+
+def check_training_runtime(hardware, approval):
+    observed = runtime_profile_sha256(hardware)
+    if observed != approval["runtime_profile_sha256"]:
+        raise ValueError(f"Training runtime differs from approved profile: {observed}")
+    return observed
 
 
 def train_segment(images, labels, split, config, *, seed, source_sha, approval_sha, output, device,
@@ -257,7 +265,12 @@ def main():
         if (args.resume is None) != (args.resume_sha256 is None):
             raise ValueError("Supply both the checkpoint path and its approved digest")
         config = TrainingConfig(physical_batch=profile["physical_batch"], amp=profile["amp"])
+        hardware["amp"] = config.amp
+        profile_sha = check_training_runtime(hardware, approval)
         images, labels, split = load_pilot_inputs(args.train_bundle, approval["train_manifest_sha256"])
+        if split.sha256 != approval["split_sha256"]:
+            raise ValueError("Training split differs from the approved split")
+        torch.cuda.reset_peak_memory_stats()
         timings = []
         state = train_segment(
             images, labels, split, config, seed=args.seed, source_sha=args.source_sha,
@@ -266,6 +279,9 @@ def main():
         )
         evidence = {
             "completed_epochs": state["next_epoch"], "identity": state["identity"], "timings": timings,
+            "runtime_profile_sha256": profile_sha,
+            "peak_allocated_vram_bytes": torch.cuda.max_memory_allocated(),
+            "peak_reserved_vram_bytes": torch.cuda.max_memory_reserved(),
             "artifact_sha256": {path.name: file_digest(path) for path in args.output.iterdir()},
         }
     else:

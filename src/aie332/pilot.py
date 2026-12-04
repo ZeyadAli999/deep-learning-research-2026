@@ -17,8 +17,8 @@ from .data import source_assignments, source_image, training_split
 from .checkpoints import load_checkpoint, run_identity
 from .inference import CHUNK_SIZE, create_view_cache
 from .model import CifarResNet20
-from .preflight import compare_states, runtime
-from .provenance import atomic_write, canonical_json, digest, file_digest
+from .preflight import compare_states, runtime, runtime_profile_sha256
+from .provenance import atomic_write, canonical_json, file_digest
 from .training import TrainingConfig, fit
 
 
@@ -132,8 +132,7 @@ def main():
     staging_seconds = time.monotonic() - started
     config = TrainingConfig(physical_batch=args.physical_batch, amp=args.amp)
     hardware["amp"] = config.amp
-    volatile = {"vram_free_bytes", "working_disk_free_bytes", "working_disk_total_bytes"}
-    runtime_profile_sha = digest({key: value for key, value in hardware.items() if key not in volatile})
+    runtime_profile_sha = runtime_profile_sha256(hardware)
     torch.cuda.reset_peak_memory_stats()
     training_started = time.monotonic()
     state, stage_timings, comparison, recovery_seconds = run_training(
