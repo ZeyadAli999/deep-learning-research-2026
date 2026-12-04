@@ -4,7 +4,7 @@ The team authorized final evaluation conditional on documenting the usage scope 
 
 ## Usage scope
 
-The [CIFAR-10-C author deposit](https://zenodo.org/records/2535967) declares CC BY 4.0 for rights the depositor can grant. Cite the deposit and Hendrycks and Dietterich. The authenticated source correspondence was rechecked for this stage. The original exchange names CIFAR-10 and authorizes the described private research workflow. It leaves CIFAR-10-C derivatives and steward handling of official test images and labels unaddressed. The narrow outstanding scope is private copying and processing of the original CIFAR-10-C archive on Kaggle, including necessary service copies, and steward access to official CIFAR-10 test material for alignment and the sealed label join. A clarification in the existing permission thread or another documented basis for the same use is needed. [Data-use record](CIFAR_DATA_ROUTE.md#cifar-10-c-deposit-and-evaluation-scope)
+The [CIFAR-10-C author deposit](https://zenodo.org/records/2535967) declares CC BY 4.0 for rights the depositor can grant. Cite the deposit and Hendrycks and Dietterich. The authenticated source correspondence names CIFAR-10 and authorizes the described private research workflow. The initial review deferred target acquisition until the two records could be assessed together for private copying and processing of the corrupted release and steward handling of official test material. The December 5 decision below documents that joint assessment. [Data-use record](CIFAR_DATA_ROUTE.md#cifar-10-c-deposit-and-evaluation-scope)
 
 ## Verified pins
 
