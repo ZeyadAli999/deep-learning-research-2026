@@ -121,7 +121,8 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run(command, env=environment, timeout=180, check=True)
 """
     dump(notebook_dir / "setup.ipynb", {
-        "nbformat": 4, "nbformat_minor": 5, "metadata": {},
+        "nbformat": 4, "nbformat_minor": 5,
+        "metadata": {"kernelspec": {"name": "python3", "language": "python", "display_name": "Python 3"}},
         "cells": [{"id": "verify-source", "cell_type": "code", "metadata": {},
                    "source": cell.splitlines(keepends=True), "outputs": [], "execution_count": None}],
     })

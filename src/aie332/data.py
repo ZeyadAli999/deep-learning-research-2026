@@ -119,6 +119,13 @@ def read_duplicate_metadata(path, expected_blob):
     return content.decode("utf-8")
 
 
+def locked_test_ids(cross_split_csv, within_test_csv):
+    """Build the official ID manifest from the two reviewed metadata files only."""
+    cross_split = read_duplicate_metadata(cross_split_csv, "21a98d6c7f35171a232041d167d39e5e56c3230f")
+    within_test = read_duplicate_metadata(within_test_csv, "995e6abd6ad555086d08f82d4a4e179725536e9e")
+    return test_slice(excluded_ids(cross_split, within_test=False) | excluded_ids(within_test, within_test=True))
+
+
 def test_slice(excluded, *, test_count=10000, subset=2400, chunk_size=120):
     if chunk_size < 1 or subset < 1 or subset % chunk_size:
         raise ValueError("Test slice must consist of complete nonempty chunks")
