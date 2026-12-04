@@ -65,6 +65,10 @@ def compare_states(continued, reference):
     def compare(actual, expected):
         nonlocal maximum_difference
         if isinstance(expected, torch.Tensor):
+            # Deserialization places the reference on CPU. Live optimizer state
+            # can stay on CUDA, even when model snapshots were already copied.
+            actual = actual.detach().cpu()
+            expected = expected.detach().cpu()
             torch.testing.assert_close(actual, expected, atol=ATOL if expected.is_floating_point() else 0,
                                        rtol=RTOL if expected.is_floating_point() else 0)
             if expected.is_floating_point():
