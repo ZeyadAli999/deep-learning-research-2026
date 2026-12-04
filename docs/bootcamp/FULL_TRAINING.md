@@ -24,7 +24,7 @@ All three exact Kaggle versions finished on December 4 Cairo time. The verifier 
 | 17 | `aie332-t06-seed17/2` | 871.54 | 345.8 / 472.0 | 29 | 90.58% | 0.28108 | 90.52% | 0.28038 |
 | 41 | `aie332-t06-seed41/2` | 903.98 | 345.8 / 472.0 | 30 | 90.52% | 0.29914 | 90.52% | 0.29914 |
 | 83 | `aie332-t06-seed83/2` | 839.25 | 345.8 / 472.0 | 30 | 90.76% | 0.28849 | 90.76% | 0.28849 |
-| **Mean ± sample SD** | | | | | **90.62 ± 0.12 pp** | **0.28957 ± 0.00908** | **90.60 ± 0.14 pp** | **0.28934 ± 0.00941** |
+| **Mean ± sample SD** | | | | | **90.62% ± 0.12 pp** | **0.28957 ± 0.00908** | **90.60% ± 0.14 pp** | **0.28934 ± 0.00941** |
 
 Epochs in the table start at one. Loss is the cross-entropy at the accuracy-selected checkpoint or at epoch 30 as indicated. The three launcher wall times total **43.58 minutes**. Rounded Kaggle account usage rose from 0.12 to 0.88 GPU hours during TASK 06, a difference of approximately **45.6 GPU minutes**. All three jobs respected the individual 30-minute cap and the 120-minute stage budget.
 
