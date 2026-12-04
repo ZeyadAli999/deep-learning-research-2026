@@ -19,7 +19,15 @@ The passing start had Python 3.13.16, NumPy 2.1.3, PyTorch 2.11.0+cu130, CUDA bu
 
 The preliminary start was pinned to Git commit `d313f74367b73e99cde622cddec68f93d1b84fb0` and bundle digest `88755d679cfacee6dc91a8b11b537240a74b9b3f1255a416f921bf2d63012cc5`. Its checkpoint and reference digests were verified before attachment. The private recovery input took 16.656 s from upload to ready status. The account reported 0.03 GPU hours used after the preliminary runs.
 
-The corrected start was submitted as `aie332-t03-start-4b94555/2` with source commit `4b945559d27fb5b7c7f40ad3aba50fc0897a9291` and bundle SHA-256 `2f57bc4e3372cb488c2c47aee236fd0fdbb475a141efe06f21c8e995abcb2c08`. It was still queued at 18:15 Cairo time. A read-only monitoring request timed out, and the next successful status call confirmed the same queued version. The corrected recovery remains pending.
+| Retrieved preliminary artifact | SHA-256 |
+|---|---|
+| Epoch-one resumable checkpoint | `be245ddfc08ed7cf1ac6d74c6e3ee33ca61380dc17b9e51290dca574a211fd9c` |
+| Epoch-one best checkpoint | `a0a16e8eb84e4aca8b786d9c2af1033c719a8516db74f7a9acfcd588225c8f33` |
+| Uninterrupted reference checkpoint | `b7a4d1538b7ba482b15f2c7a9585de2a13699a0b5d2d8905bf00d403bc8f0deb` |
+| Raw epoch log | `0500961f8cfd003d74bd6a47b29379174e7e9d429dc182ef00696644525de66c` |
+| Launcher evidence | `576f836bc25623cd02f62244df6e1d4ea215d0f4d2b51b3d34ced5b67ccab84e` |
+
+The corrected start was submitted at 18:08 Cairo time as `aie332-t03-start-4b94555/2` with source commit `4b945559d27fb5b7c7f40ad3aba50fc0897a9291` and bundle SHA-256 `2f57bc4e3372cb488c2c47aee236fd0fdbb475a141efe06f21c8e995abcb2c08`. Read-only monitoring encountered intermittent API timeouts. Successful calls still reported the same queued version at 18:22 Cairo time. No duplicate was submitted. The corrected recovery will require the corrected start's completed and verified output. Cross-session numerical equivalence remains open. The preliminary checkpoints cannot be loaded under a different source identity.
 
 ## Commands and privacy
 
