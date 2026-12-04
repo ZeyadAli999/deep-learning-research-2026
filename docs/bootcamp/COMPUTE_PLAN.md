@@ -1,6 +1,6 @@
 # Kaggle compute plan and pilot gate
 
-**Decision, 4 December 2026.** Private Kaggle is the primary environment for pilot training, full training, heavy experiments and final inference caches. Run seeds 17, 41 and 83 sequentially, using one GPU per run. Local CPU is for development and unit tests. The local RTX 3050 4 GB is for lightweight smoke and sanity checks. No Kaggle account, accelerator, quota, session duration, storage behavior or throughput has been tested for this project. December 6 remains an unconfirmed planning date.
+**Decision, 4 December 2026.** Private Kaggle is the primary environment for pilot training, full training, heavy experiments and final inference caches. Run seeds 17, 41 and 83 sequentially, using one GPU per run. Local CPU is for development and unit tests. The local RTX 3050 4 GB is for lightweight smoke and sanity checks. See the [synthetic Kaggle evidence](KAGGLE_PREFLIGHT.md) for observed account and runtime behavior. Real-data throughput and future resource assignment still require measurement. December 6 remains an unconfirmed planning date.
 
 ## Account setup and actual preflight
 

@@ -1,5 +1,7 @@
 # Kaggle CLI setup and private run handoff
 
+TASK 03 cloud results are recorded in the [synthetic Kaggle preflight](KAGGLE_PREFLIGHT.md). The verification below describes TASK 02A.
+
 ## Verified on 4 December 2026
 
 - Created an isolated CLI environment at `$env:LOCALAPPDATA/AIE332/kaggle-cli` using the installed Python 3.12.7. Installed the official `kaggle==2.2.5`. Its first invocation failed with a missing `six` module. Installing `six==1.17.0` in the same CLI environment fixed startup. The research environment was unchanged.

@@ -8,7 +8,7 @@ This is a NEW research-paper project, **not** a resubmission of our ModernTCN La
 1. Read [AGENTS.md](AGENTS.md) and [START_HERE.md](START_HERE.md).
 2. Read the four **instructor PDF text extracts** in `docs/course/` now, along with the [requirements summary](docs/course/requirements_summary.md). The original PDF binaries are not yet uploaded.
 3. Read the [reviewed protocol](docs/bootcamp/FINAL_PROTOCOL.md), [experiment matrix](docs/bootcamp/EXPERIMENT_MATRIX.md), and [TASK 02 plan](docs/bootcamp/TASK_02_IMPLEMENTATION_PLAN.md).
-4. Use the [Kaggle plan](docs/bootcamp/COMPUTE_PLAN.md) and [CLI handoff](docs/bootcamp/KAGGLE_CLI_SETUP.md) for future approved cloud work.
+4. Use the [Kaggle plan](docs/bootcamp/COMPUTE_PLAN.md), [CLI handoff](docs/bootcamp/KAGGLE_CLI_SETUP.md), and [pilot readiness notes](docs/bootcamp/PILOT_READINESS.md) for future approved cloud work.
 
 ## Important
 - **Verified PRIVATE repository.** Four full text extracts of the uploaded instructor PDFs are available under `docs/course/`; original PDF binaries remain to be uploaded for exact layout.

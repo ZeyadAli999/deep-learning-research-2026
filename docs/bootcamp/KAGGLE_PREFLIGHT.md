@@ -1,0 +1,50 @@
+# TASK 03 synthetic Kaggle preflight
+
+**Scope.** Generated fixtures only. The branch starts at reviewed PR #4 commit `0ecfa58ab9f0a2f28aac67df733a7026204777b3`. No CIFAR files or official test data were accessed. No Kaggle dependencies were installed. The approved scientific protocol is unchanged. [PR #4 review](https://github.com/ZeyadAli999/deep-learning-research-2026/pull/4)
+
+## Environment and bounds
+
+An authenticated Kaggle CLI 2.2.5 quota query initially showed 0.00 of 30.00 GPU hours used. The reset was reported as December 5 at 00:00 UTC (02:00 Cairo). Quota is a rounded account reading. The first passing start requested `NvidiaL4X1`. The runtime exposed two CUDA devices and reported **Tesla T4, 15,360 MiB** on `cuda:0`, the only device the code used. The driver was 580.178.04. Working disk showed 20,940,546,048 bytes free of 20,957,446,144.
+
+The passing start had Python 3.13.16, NumPy 2.1.3, PyTorch 2.11.0+cu130, CUDA build 13.0, and cuDNN 92700. It used FP32, deterministic algorithms, deterministic cuDNN, cuDNN benchmarking disabled, both TF32 flags disabled, and `CUBLAS_WORKSPACE_CONFIG=:4096:8`. The launcher did not install or override Kaggle image dependencies. The earlier 360 s notebook cap was visible in the provider's Papermill command. The corrected pair requests 180 s per job and also limits the launcher subprocess to 180 s. The provider-wide maximum, interactive idle limit and persistence capacity beyond the retrieved artifacts remain unverified.
+
+## Execution and fixes
+
+| Private notebook version | Outcome |
+|---|---|
+| `aie332-t03-start-d313f74/2` | Failed before cell execution. The notebook lacked a Python kernelspec. |
+| `aie332-t03-start-d313f74/4` | Failed at source mount discovery. Kaggle expanded `source.zip` under `source/`. The verifier now accepts the expanded layout only if the pinned manifest and every source file match. |
+| `aie332-t03-start-d313f74/6` | Completed. CUDA training, frozen evaluation BatchNorm, 360 logical passes for each matched policy and 600 actual cache forwards passed. The launcher took 11.300 s. Local artifact staging and hashing took 0.028 s. Authenticated retrieval and hash checks succeeded, with 9.363 s spent in the CLI retrieval. |
+| `aie332-t03-resume-d313f74/2` | A separate runtime mounted the verified recovery generation and executed resumed training. Comparison failed because live optimizer tensors were on CUDA and the loaded reference tensors were on CPU. Commit `4b94555` normalizes both to CPU before comparison, preserving the numerical tolerances and checkpoint checks. |
+
+The preliminary start was pinned to Git commit `d313f74367b73e99cde622cddec68f93d1b84fb0` and bundle digest `88755d679cfacee6dc91a8b11b537240a74b9b3f1255a416f921bf2d63012cc5`. Its checkpoint and reference digests were verified before attachment. The private recovery input took 16.656 s from upload to ready status. The account reported 0.03 GPU hours used after the preliminary runs.
+
+The corrected start was submitted as `aie332-t03-start-4b94555/2` with source commit `4b945559d27fb5b7c7f40ad3aba50fc0897a9291` and bundle SHA-256 `2f57bc4e3372cb488c2c47aee236fd0fdbb475a141efe06f21c8e995abcb2c08`. It was still queued at 18:15 Cairo time. A read-only monitoring request timed out, and the next successful status call confirmed the same queued version. The corrected recovery remains pending.
+
+## Commands and privacy
+
+The CLI used the existing OAuth session. These are the command forms used with the exact private version identifiers above and in the final verification below. Staged files, provider logs and checkpoints remain in the private cloud resources and local artifact folders outside Git.
+
+```powershell
+python scripts/prepare_kaggle.py --commit $sha --output $stage --kernel $kernel --source-dataset "$source/1" --preflight
+& $cli datasets create -p $sourceFolder --keep-tabular --quiet
+& $cli datasets status $source
+& $cli datasets metadata $source -p $metadataFolder
+& $cli datasets files $source
+& $cli kernels push -p $notebookFolder --no-run
+& $cli kernels get $kernel -p $remoteFolder -m
+& $cli kernels push -p $notebookFolder --accelerator NvidiaTeslaT4 --timeout 180
+& $cli kernels status "$kernel/2"
+& $cli kernels logs "$kernel/2"
+& $cli kernels output "$kernel/2" -p $privateOutput --file-pattern $approvedPattern --quiet
+Get-FileHash -Algorithm SHA256 -LiteralPath $artifact
+& $cli quota
+```
+
+Recovery staging also passes `--recovery-dataset "$recovery/1" --recovery-proof $firstEvidence`. The recovery input contains only the two hash-verified checkpoint files. Authenticated remote metadata confirmed private source and recovery datasets, private notebooks, offline settings, and intended mount identifiers before execution. The CLI's read-back reports dataset slugs without version suffixes. The launcher verifies expected bytes on every mount, including the exact checkpoint digests in the resume session.
+
+## Local review checks
+
+`python -m pytest -q` reported **31 passed in 17.74 s**. Archive tests cover safe known skips, absent members, links, duplicate destinations, unknown files and oversized skips. The pilot tests require ten balanced classes at the locked size and reject unapproved manifests and extra members. The notebook verifier passed local fixtures for both zipped and unpacked source layouts and rejected a changed file. Train accuracy and validation loss reuse logits already computed by training and validation.
+
+See the [pilot readiness notes](PILOT_READINESS.md) for the train-only input schema and command. CIFAR usage terms, the approved data route, original archive compatibility, course schedule and editable template remain unresolved.
