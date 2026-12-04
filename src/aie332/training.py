@@ -124,7 +124,8 @@ def _model_snapshot(model):
     return {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
 
 
-def fit(images, labels, split, config, *, seed, source_sha, directory, device, until_epoch=None, resume=False):
+def fit(images, labels, split, config, *, seed, source_sha, directory, device, until_epoch=None, resume=False,
+        stage_timings=None):
     """Fit explicit in-memory train/validation inputs. The CLI supplies synthetic fixtures only."""
     device = torch.device(device)
     if config.amp and device.type != "cuda":
@@ -208,9 +209,15 @@ def fit(images, labels, split, config, *, seed, source_sha, directory, device, u
             )
             weighted_loss += loss
             train_correct += correct
+        if stage_timings is not None and device.type == "cuda":
+            torch.cuda.synchronize(device)
+        training_finished = time.perf_counter()
         accuracy, validation_loss = evaluate(
             model, images, labels, split.validation, stats, device, config.physical_batch, include_loss=True,
         )
+        if stage_timings is not None and device.type == "cuda":
+            torch.cuda.synchronize(device)
+        validation_finished = time.perf_counter()
         if is_new_best(accuracy, best_accuracy):
             best_accuracy, best_epoch, best_model = accuracy, epoch, _model_snapshot(model)
         scheduler.step()
@@ -230,5 +237,13 @@ def fit(images, labels, split, config, *, seed, source_sha, directory, device, u
             "model": _model_snapshot(model), "optimizer": optimizer.state_dict(),
             "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(), "rng": capture_rng(device),
         }
+        checkpoint_started = time.perf_counter()
         write_run_artifacts(directory, state)
+        if stage_timings is not None:
+            stage_timings.append({
+                "epoch": epoch,
+                "training_seconds": training_finished - started,
+                "validation_seconds": validation_finished - training_finished,
+                "checkpoint_write_seconds": time.perf_counter() - checkpoint_started,
+            })
     return state
