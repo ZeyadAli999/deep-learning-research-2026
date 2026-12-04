@@ -68,3 +68,5 @@ Recovery staging also passes `--recovery-dataset "$recovery/1" --recovery-proof 
 On December 4 at 18:43 Cairo time, the authenticated CLI reported the existing corrected version `aie332-t03-start-4b94555/2` still `QUEUED`. The account reported 0.03 GPU hours used and 29.97 remaining. No job was submitted, and no corrected output was available for recovery. The comparison remains pending under the original source identity and tolerances above.
 
 The user reported instructor approval for the project, CIFAR-10/CIFAR-10-C and Kaggle cloud training. Source and platform clearance and explicit pilot approval remain separate. See the [CIFAR route](CIFAR_DATA_ROUTE.md) and [pilot readiness notes](PILOT_READINESS.md). Final submission is December 20, 2026 in IEEEtran conference format, with a December 18 internal target.
+
+At 19:07 Cairo time on December 4, one status check of the existing corrected version `aie332-t03-start-4b94555/2` returned `QUEUED`. No duplicate was submitted. Corrected artifacts and fresh-session numerical differences remain unavailable. The recovery uses source `4b945559d27fb5b7c7f40ad3aba50fc0897a9291` and the existing tolerances.
