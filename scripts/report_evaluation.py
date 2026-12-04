@@ -44,12 +44,14 @@ def export(root, scored):
           ((c, p, k, val["mean"], val["sample_sd"])
            for c in conditions for p in (*PRIMARY, *MASKS) for k, val in metrics[c][p].items()))
     table(root, "entropy-quartiles.csv", ("seed", "condition", "policy", "quartile", "unselected", "errors",
-                                        "error_rate", "selected_helpful_flips_all_quartiles",
-                                        "selected_harmful_flips_all_quartiles"),
-          ((seed, c, p, q, rec["count"], rec["errors"], rec["errors"] / rec["count"] if rec["count"] else "",
-            policy["helpful_flips_on_selected"], policy["harmful_flips_on_selected"])
+                                        "error_rate"),
+          ((seed, c, p, q, rec["count"], rec["errors"], rec["errors"] / rec["count"] if rec["count"] else "")
            for seed in seeds for c in conditions for p, policy in grid[seed][c]["policies"].items()
            for q, rec in enumerate(policy.get("unselected_error_by_entropy_quartile", ()), 1)))
+    table(root, "allocated-flips.csv", ("seed", "condition", "policy", "selected_helpful_flips", "selected_harmful_flips"),
+          ((seed, c, p, policy["helpful_flips_on_selected"], policy["harmful_flips_on_selected"])
+           for seed in seeds for c in conditions for p, policy in grid[seed][c]["policies"].items()
+           if "helpful_flips_on_selected" in policy))
     table(root, "family-effects.csv", ("family", "seed", "clean_minus_noise_absolute_budget_drift",
                                       "rank_minus_expected_random_accuracy_pp"),
           ((family, row["seed"], row["budget_drift_reduction"], row["accuracy_gain_pp"])
@@ -97,7 +99,7 @@ def figures(root, scored, macro):
                    for c in conditions]
     axes[0, 1].errorbar(x, np.mean(differences, 1), yerr=np.std(differences, 1, ddof=1),
                         fmt="o", color=BLUE, capsize=2, ms=3.5)
-    axes[0, 1].set(title="Matched-budget allocation", ylabel="Rank minus random (percentage points)")
+    axes[0, 1].set(title="Matched-budget allocation", ylabel="Rank minus random (pp)")
     for ax in axes[0]:
         ax.axhline(0, color=".4", lw=.7)
         ax.set_xticks(x, labels, rotation=35, ha="right")
