@@ -125,8 +125,8 @@ def _model_snapshot(model):
 
 
 def fit(images, labels, split, config, *, seed, source_sha, directory, device, until_epoch=None, resume=False,
-        stage_timings=None):
-    """Fit explicit in-memory train/validation inputs. The CLI supplies synthetic fixtures only."""
+        stage_timings=None, study_approval_sha256=None):
+    """Fit explicit train/validation inputs, optionally binding the full-study approval."""
     device = torch.device(device)
     if config.amp and device.type != "cuda":
         raise ValueError("AMP requires an approved CUDA runtime")
@@ -156,6 +156,8 @@ def fit(images, labels, split, config, *, seed, source_sha, directory, device, u
             "matmul_tf32": torch.backends.cuda.matmul.allow_tf32,
         })
     identity = run_identity(seed, metadata, source_sha, split.sha256)
+    if study_approval_sha256 is not None:
+        identity["study_approval_sha256"] = study_approval_sha256
     seed_run(seed, device)
     model = CifarResNet20().to(device)
     optimizer = make_optimizer(model, config)
