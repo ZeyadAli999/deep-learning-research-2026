@@ -5,13 +5,13 @@ You are an implementation assistant, not an author, working on the AIU AIE332 De
 ## Authority and honesty
 - Read all four **extracted source-text files** in `docs/course/` NOW, plus `requirements_summary.md`. Each extracted file comes from the instructor PDF; extraction does not preserve every figure or table layout. Request the original PDFs where figures or exact page formatting matter. The originals are not yet in this repository.
 - Never fabricate research citations, novel contributions, evaluations, runtime benchmarks, publication dates, or successful training runs.
-- Where the Student Guide and project_guidelines differ about deadlines, report the conflict and ask for confirmation. Do not invent a calendar due date.
+- The final submission date is December 20, 2026. The internal target is December 18. Exact submission hour and route remain unconfirmed. Preserve the older handout schedules as historical source evidence.
 - Keep confidential student identities, datasets, model checkpoints, credentials, tokens and copyrighted professor PDFs out of Git. Keep research notebooks, data inputs and run artifacts private. Confirm permission before data acquisition or redistribution.
 - Team has 3–4 human members; each must do substantive attributable work and Git commits. Git authorship and peer evaluations must reflect actual contributions.
 
 ## Course constraints
 - Explicit hypothesis and original defensible research contribution, not a routine tutorial run or repeated coursework.
-- One-page proposal in the **actual** LaTeX template when supplied; a PDF preview called `main.pdf` is not editable TeX.
+- Prepare the one-page proposal and use the IEEEtran LaTeX conference format for the course paper. Preserve the course section and page-limit requirements. Check for an instructor-specific overlay if one is supplied.
 - Use fair baselines, fixed train/validation/test splits, validation-only tuning and test-once reporting.
 - Minimum three random seeds, mean ± standard deviation, controlled ablations, failure/limitation analysis.
 - Reproducible PyTorch implementation, fixed configs/seeds, documented hardware/time and setup.
@@ -25,7 +25,7 @@ You are an implementation assistant, not an author, working on the AIU AIE332 De
 
 - Use private Kaggle notebooks for timed pilot training, full training, heavy experiments and final inference. Run the three seeds sequentially on one verified GPU. Local CPU is for development and unit tests. The local RTX 3050 4 GB is reserved for lightweight smoke and sanity checks.
 - Follow the current [protocol](docs/bootcamp/FINAL_PROTOCOL.md) and [compute plan](docs/bootcamp/COMPUTE_PLAN.md). Pin the source bundle to a Git commit and verify dependencies, input permissions, accelerator access, quota, session limits, and checkpoint persistence and recovery in the actual Kaggle account. Treat platform specifications and estimated runtimes as unverified until measured for the approved runs.
-- TASK 02 requires explicit human approval and covers implementation and synthetic checks. Real-data acquisition, the Kaggle pilot, full training and final test evaluation each remain gated as described in the compute plan. Keep PR #3 in draft and main unchanged during this review.
+- The user reports instructor approval for the project, CIFAR-10/CIFAR-10-C and Kaggle cloud training. The source and platform data route, corrected synthetic recovery and explicit measured-pilot authorization remain separate gates. Real-data acquisition, the pilot, full training and final test evaluation follow the compute plan. Keep the review PRs in draft and main unchanged.
 
 ## Engineering process
 0. Topic audit, research question, literature and proposal draft. **Do not begin training.**

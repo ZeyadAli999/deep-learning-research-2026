@@ -1,4 +1,6 @@
-# TASK 01 and 01R decisions
+# Research decisions
+
+**TASK 04, December 4, 2026.** Final submission is December 20, 2026, with a December 18 internal target and IEEEtran conference format. Private Kaggle is required for heavy computation. The user reports instructor approval for the academic project, CIFAR-10/CIFAR-10-C and Kaggle training. Keep both CIFAR datasets and suspend the Fashion-MNIST fallback. The source/platform basis and explicit pilot authorization still matter. [Data route](CIFAR_DATA_ROUTE.md) · [Manuscript](../../paper/README.md)
 
 **4 December 2026.** The [PR #3 review](https://github.com/ZeyadAli999/deep-learning-research-2026/pull/3#pullrequestreview-6179582622) conditionally accepted the scientific design. TASK 01R resolves the documentation requests below and leaves final approval pending.
 
@@ -17,10 +19,10 @@
 
 | Human owner | Pending decision or input |
 |---|---|
-| Research team | Review the 01R revisions, assign attributable responsibilities including a Kaggle operator and test steward, and explicitly approve or return the [TASK 02 implementation plan](TASK_02_IMPLEMENTATION_PLAN.md). |
-| Instructor or course contact | Resolve timeline, course template and route conflicts. Supply the editable template and deadline, proposal/mock-review and late-policy status. Confirm grade cutoff and course-use expectations for CIFAR. |
-| Data steward or designated team member | Verify permitted use and upstream terms for CIFAR before acquisition. Confirm archive integrity and duplicate metadata revisions when authorized. Document how any shared assets are licensed. |
+| Research team | Assign attributable roles including a Kaggle operator and test steward. Decide on the measured pilot after corrected recovery and data-route clearance. |
+| Instructor or course contact | Confirm submission hour, route, any customized IEEEtran overlay, proposal/mock-review timing, late policy and grade cutoff. |
+| Data steward or designated team member | Document source and platform clearance before acquisition. Confirm archive integrity and duplicate metadata revisions when authorized. |
 | Literature owner | Seek legitimate access to Son–Kang full methods before claiming a reproduction. Verify a suitable workshop author call and window only if a venue plan is pursued. |
 | Compute owner | After authorization, verify actual Kaggle access, settings, quota, disk and session limits, then measure the training/validation pilot and verify durable resume. Request a separate full-run decision. |
 
-**Gate.** Review and approve the protocol or return it for revision. Scientific acceptance leaves implementation and training pending explicit approval.
+**Gate.** Keep the approved protocol fixed. Corrected synthetic recovery and a cleared data route precede the request for explicit measured-pilot approval.

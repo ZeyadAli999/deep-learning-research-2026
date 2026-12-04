@@ -6,7 +6,7 @@
 
 ## Course requirements and source status
 
-Page references below use the page markers in the four instructor extracts. The project requirements summary, README and bootcamp plan were checked against those extracts. No original PDFs or editable template were found in the checkout. Obtain the original PDFs for any exact layout or figure check, and obtain the actual `report_template.zip` from the course page.
+Page references below use the page markers in the four instructor extracts. The project requirements summary, README and bootcamp plan were checked against those extracts. Obtain the original PDFs for any exact layout or figure check. The current [IEEEtran manuscript](../../paper/README.md) uses the confirmed conference format.
 
 | Milestone or criterion | Required evidence | Instructor source |
 |---|---|---|
@@ -17,7 +17,7 @@ Page references below use the page markers in the four instructor extracts. The 
 | Defense and grading | 12-minute team talk and five-minute directed Q&A. Every member presents. R1/R2 structure/writing each 1; T1/T2/T3 novelty/soundness/design 1/2/1; I1/I2/I3 reproducibility/rigor/analysis 1/2/1; P1 team talk 1 and P2 individual 1. Two graders independently score levels 0–4, reconcile disagreements greater than one level, and convert levels by weight × level / 4. The grader form shows 11 shared marks plus P2 per student. | Student Guide pp. 4–8; Guidelines §§5–7; [review form](../course/review_form_extracted.md) pp. 1–2 |
 | Optional external submission and integrity | Instructor sign-off and author consent precede any submission. Apply the venue's current rules and send proof to the TA if pursuing the bonus. The maximum is 10 for an eligible main track or 7 for an official workshop. The grade deadline governs the submission window and acceptance bonus. Fabricated results zero all T/I criteria. Invented or misattributed references zero R2/T1. Both forfeit the bonus. | Student Guide pp. 9–10; Guidelines §§8–11; review form p. 2 |
 
-**Instructor confirmation needed.** Student Guide p. 1 lists Days 3 / 7 / 19 / 26 / 28–30 for team, proposal, mock review, final and talk. Guidelines §3 lists Weeks 2 / 4 / 8 / 12 / 13. The Guide requires the course template for grading. Guidelines §4 also permits the target venue style. Use the course template for planning and ask the instructor to confirm which schedule and template rule govern, the official calendar deadlines and submission route, proposal/mock-review status, and the late policy and grade deadline. December 6 is only the planning scenario if November 11, 2026 was Day 1. Neither premise nor due date was independently confirmed here.
+**Historical handout discrepancy.** Student Guide p. 1 lists Days 3 / 7 / 19 / 26 / 28–30 for team, proposal, mock review, final and talk. Guidelines §3 lists Weeks 2 / 4 / 8 / 12 / 13. The Guide requires the course template for grading, and Guidelines §4 also permits the target venue style. The user subsequently confirmed December 20, 2026 and IEEEtran conference format, with a December 18 internal target. Exact submission hour and route, proposal/mock-review status, any special overlay, late policy and grade cutoff remain open.
 
 ## Closest research and the boundary of the claim
 
@@ -63,7 +63,7 @@ Fix view order and score definitions in the protocol so every control above has 
 
 The natural venue type is a robustness or efficient visual inference workshop at an eligible conference. ICML 2027 is a verified main-track candidate for an evaluation paper if the course window and finished work fit. Its official call lists January 14 abstract and January 22 full submission deadlines (AOE), an eight-page main paper, double-blind review, concurrent-submission and AI-disclosure policies, and announced submission-process updates. No suitable workshop with a verified author call, deadline and policies was identified. CVPR 2027's workshop call is for organizers and lists December 22 proposal decisions. Its main-track submission deadline had passed on November 16 AOE. Confirm the grade cutoff before using any candidate in the proposal and leave the workshop fallback pending a verified author call. External submission is optional. [ICML main-track call](https://icml.cc/Conferences/2027/CallForPapers) · [CVPR main-track call](https://cvpr.thecvf.com/Conferences/2027/CallForPapers) · [CVPR workshop organizer call](https://cvpr.thecvf.com/Conferences/2027/CallForWorkshops)
 
-Open inputs are the instructor confirmations and editable template above, team membership and individual ownership, full Son–Kang methods, CIFAR-10 image terms and archive access, and a measured PyTorch pilot. Read-only checks identified an RTX 3050 Laptop GPU with 4,096 MiB, NVIDIA driver 610.91, Python 3.12.7 and about 81.4 GiB free on C:. PyTorch/CUDA execution, network throughput and runtime remain unverified.
+The original desktop checks identified an RTX 3050 Laptop GPU with 4,096 MiB, NVIDIA driver 610.91, Python 3.12.7 and about 81.4 GiB free on C:. For current Kaggle evidence, the data-route decision and remaining pilot gates, see the [master plan](MASTER_PLAN.md).
 
 **Single decision for the human team.** Approve direction A for Phase 0B protocol and proposal work, subject to resolving the open inputs, or return it for revision. Implementation requires subsequent explicit approval.
 

@@ -1,22 +1,19 @@
-# AIE332 research bootcamp — Phase 0 (2026-12-03)
-Status: research design only; no implementation or training approved. This plan supersedes the old Phase 0 task for this bootcamp; preserve prior work. The team's approval and real contributions are required. Aim for rigorous, feasible course work, not a guaranteed grade/publication.
+# AIE332 research bootcamp
 
-**Current direction after TASK 01R.** The [final protocol](FINAL_PROTOCOL.md) and [Kaggle compute plan](COMPUTE_PLAN.md) govern this project after review approval. The original topic shortlist is historical. [TASK 02](TASK_02_IMPLEMENTATION_PLAN.md) is ready for an explicit implementation decision.
+**Current direction after TASK 04.** Final submission is December 20, 2026, with a December 18 internal target. The [IEEEtran conference manuscript](../../paper/README.md) is in draft. The user reports instructor approval for the project, CIFAR-10/CIFAR-10-C and Kaggle cloud training. The [final protocol](FINAL_PROTOCOL.md) and [Kaggle compute plan](COMPUTE_PLAN.md) govern execution. The original shortlist is historical, and Fashion-MNIST investigation is suspended.
 
 ## Source audit (original PDFs inspected in ChatGPT)
 - Student Guide pp.1–3: 3–4 students; accepted deep-learning research types; meaningful extension/empirical study is allowed; one-page proposal, 3–5 closest papers, venue + workshop fallback, compute; no tutorial reruns or repeated coursework.
 - Student Guide pp.3–5: predefined research questions, fair baselines and equal tuning effort, at least three seeds mean ± sample SD, validation-only tuning, ablations, Git contributions; mock full draft; final named PDF + LaTeX source + tagged repo + confidential peer evaluation per member; 12-minute talk + 5-minute Q&A, everyone presents; instructor's course template only, <=8 main-text pages (Introduction through Conclusion); BibTeX and explicit AI disclosure.
 - Student Guide pp.5–8: R1 structure 1, R2 writing 1, T1 novelty 1, T2 technical soundness 2, T3 design 1, I1 reproducibility 1, I2 rigor 2, I3 analysis 1, P1 presentation 1, P2 individual 1. Levels 0–4; marks=weight*level/4. Two graders. Significance checked when differences are small, appropriate uncertainty, no unsupported claims.
 - Student Guide pp.9–10: bonus optional, eligible main track max 10 / official workshop max 7; instructor approval first, instructor coauthor with consent, proof to TA, venue policies; fabricated results zero all T/I, invented references zero R2/T1, plagiarism forbidden.
-- Guidelines pp.1–9 largely same rubric but generic timeline Weeks 2/4/8/12/13 vs Guide Days 3/7/19/26/28–30. Guidelines allow official target template; Guide requires course template, so use stricter course template unless instructor confirms. Main.pdf is example with TODOs and mock metrics, not source or evidence. Review form is grader form, not student form.
-- LMS screenshot says Posted Nov 11. If 2026-11-11 was Day 1, Day 26 = Dec 6; this is a conditional calculation, NOT confirmed date. Ask instructor for official final/late policy, submission route, actual template, and grade deadline.
+- Guidelines pp.1–9 use Weeks 2/4/8/12/13 and the Guide uses Days 3/7/19/26/28–30. The confirmed date and IEEEtran working format above supersede the early scheduling assumptions. The PDF preview contains example metrics and TODOs. The review form is for graders.
 - Lecture 5 GANs; 7 Transformers; 8 ViT/Swin/detection; 9 YOLO. Lectures 1–5 available in prior course files. Lecture 6 not available here. Course allows any DL topic. Avoid reusing ModernTCN Lab 4 or graduation-project results for credit.
 
 ## Current blockers
-1. Confirm actual deadline and submission route, proposal/mock-review status, team names/roles (3–4).
-2. Obtain actual report_template.zip. Do not use Word, fabricate source or copy main.pdf sample results.
-3. Direction A is conditionally accepted. Final approval, CIFAR-10 usage terms, actual Kaggle account preflight and a measured Kaggle pilot remain open.
-4. Original PDF text extracts are already on main under docs/course; check against originals for formatting and figures.
+1. Confirm exact submission hour and route, proposal/mock-review status, any instructor-specific IEEEtran overlay and team roles (3–4 members).
+2. Complete the corrected synthetic checkpoint recovery and document the [authorized data route](CIFAR_DATA_ROUTE.md). Then request measured pilot approval.
+3. Use the measured pilot to decide whether the planned experiments fit. Keep manuscript result cells pending until the locked evaluation.
 
 ## Historical research shortlist
 
@@ -35,7 +32,7 @@ Choose one only. A narrow, honest negative result can qualify if it addresses a 
 4: frozen final evaluation, tables/figures from logs, analysis, LaTeX paper, audit citations and checklist.
 5: clean-environment reproduction, tagged commit, team review + rehearsal and mock defense.
 
-December 6 remains an unconfirmed planning date. Use the measured pilot and confirmed course schedule for the full-run decision. Reserve the final quarter for writing and defense. Any protocol revision requires review before official test inference.
+Aim to complete experimental evidence and the internal draft by December 18. Reserve December 19–20 for final checks and submission preparation. Use the measured pilot to decide whether the planned workload fits. Any protocol revision requires review before official test inference.
 
 ## Tool strategy
 ChatGPT review + GitHub connector verified private/read/write on Dec 3. Codex local desktop/CLI preferred to inspect RTX 3050 4GB and run smoke tests; user must open/connect repo and approve access. Codex cloud GPU availability NOT assumed. Check actual model picker and usage; recommended GPT-6.2 Sol Medium for routine engineering, High for difficult audit; GPT-6.2 Astra only for unresolved high-risk issues if available; lighter GPT-6 Luna/Terra if available for routine tasks. Sources: https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex and https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits. Standard speed, avoid redundant context, no paid upgrades/credits without explicit consent.

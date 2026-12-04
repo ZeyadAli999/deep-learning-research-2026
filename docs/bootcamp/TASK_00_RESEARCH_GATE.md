@@ -5,7 +5,7 @@ Recommended: GPT-6.2 Sol, High (if available), Standard speed. Escalate to GPT-6
 Independently verify the course requirements and choose the most defensible, compute-feasible research question for the team's approval. No software implementation yet.
 
 ## Context
-Read AGENTS.md, docs/bootcamp/MASTER_PLAN.md (current Phase 0), README.md, and all four docs/course/*_extracted.md. If original PDFs are accessible locally, cross-check exact page formatting. Course is AIE332; research-paper project separate from ModernTCN lab. RTX 3050 4GB. Conditional deadline Dec 6 (NOT official); scope for short time until confirmed.
+Historical Phase 0 task. Read AGENTS.md, docs/bootcamp/MASTER_PLAN.md, README.md, and all four docs/course/*_extracted.md. If original PDFs are accessible locally, cross-check exact page formatting. The project is separate from the ModernTCN lab. For the current December 20 deadline, IEEEtran format and Kaggle requirement, see the [master plan](MASTER_PLAN.md).
 
 ## Scope
 - Verify mandatory deliverables and scoring against actual course extracts, citing document + page/section; flag conflicts rather than resolve by invention.
@@ -15,7 +15,7 @@ Read AGENTS.md, docs/bootcamp/MASTER_PLAN.md (current Phase 0), README.md, and a
 - Specify the smallest viable experiment and stop/go condition for a pilot, not runtime claims. Treat all estimates as estimates.
 
 ## Constraints
-No code, no model training, no installs, no dataset downloads, no paid services, no new MCP, no external submission. Do not modify/delete existing project files or main. No test-set tuning, no invented references/results. If web access unavailable, mark literature as unverified and stop before approving novelty. Keep scope narrow enough for the possible Dec 6 deadline; no UI or optional heavy features. Use no coursework previously submitted for credit.
+No code, no model training, no installs, no dataset downloads, no paid services, no new MCP, no external submission. Do not modify/delete existing project files or main. No test-set tuning, no invented references/results. If web access is unavailable, mark literature as unverified and stop before approving novelty. Keep the scope narrow and use no coursework previously submitted for credit.
 
 ## Acceptance criteria / definition of done
 A concise evidence-based report mapping mandatory requirements to deliverables; verified closest sources with URLs and specific differences; decision matrix comparing three research options with originality/compute/time risks; one proposed design with preplanned leakage prevention and 3-seed fair comparison; list missing inputs and exactly one explicit approval decision. If evidence insufficient, state NO-GO and why.

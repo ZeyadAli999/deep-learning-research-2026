@@ -63,4 +63,8 @@ Recovery staging also passes `--recovery-dataset "$recovery/1" --recovery-proof 
 
 `python -m pytest -q` reported **31 passed in 17.74 s**. Archive tests cover safe known skips, absent members, links, duplicate destinations, unknown files and oversized skips. The pilot tests require ten balanced classes at the locked size and reject unapproved manifests and extra members. The notebook verifier passed local fixtures for both zipped and unpacked source layouts and rejected a changed file. Train accuracy and validation loss reuse logits already computed by training and validation.
 
-See the [pilot readiness notes](PILOT_READINESS.md) for the train-only input schema and command. CIFAR usage terms, the approved data route, original archive compatibility, course schedule and editable template remain unresolved.
+## TASK 04 status
+
+On December 4 at 18:43 Cairo time, the authenticated CLI reported the existing corrected version `aie332-t03-start-4b94555/2` still `QUEUED`. The account reported 0.03 GPU hours used and 29.97 remaining. No job was submitted, and no corrected output was available for recovery. The comparison remains pending under the original source identity and tolerances above.
+
+The user reported instructor approval for the project, CIFAR-10/CIFAR-10-C and Kaggle cloud training. Source and platform clearance and explicit pilot approval remain separate. See the [CIFAR route](CIFAR_DATA_ROUTE.md) and [pilot readiness notes](PILOT_READINESS.md). Final submission is December 20, 2026 in IEEEtran conference format, with a December 18 internal target.
