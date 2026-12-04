@@ -13,7 +13,7 @@ import torch
 from .checkpoints import load_checkpoint, run_identity
 from .data import ordered_ids
 from .inference import (
-    CHUNK_SIZE, POLICIES, Cutoffs, create_view_cache, fit_validation_cutoffs, load_sealed, replay,
+    CHUNK_SIZE, POLICIES, Cutoffs, create_view_cache, fit_validation_cutoffs, load_sealed, matched_masks, replay,
     seal_predictions,
 )
 from .model import CifarResNet20
@@ -55,10 +55,10 @@ def read_approval(path, sha, scope, source_sha):
     return approval
 
 
-def check_training_runtime(hardware, approval):
+def check_runtime_profile(hardware, approval):
     observed = runtime_profile_sha256(hardware)
     if observed != approval["runtime_profile_sha256"]:
-        raise ValueError(f"Training runtime differs from approved profile: {observed}")
+        raise ValueError(f"Runtime differs from approved profile: {observed}")
     return observed
 
 
@@ -93,11 +93,13 @@ def target_ids(files):
     return files["ids.npy"]
 
 
-def checked_ids(ids):
+def checked_ids(ids, expected_sha256):
     if (ids.shape != (SUBSET,) or ids.dtype.kind not in "iu"
             or np.any((ids < 0) | (ids >= 10000)) or len(np.unique(ids)) != SUBSET
             or list(ids) != ordered_ids(ids, "test")):
         raise ValueError("Expected the locked original IDs in test hash order")
+    if digest(ids.tolist()) != expected_sha256:
+        raise ValueError("Ordered IDs differ from the steward-verified duplicate-screened manifest")
     return ids
 
 
@@ -107,7 +109,8 @@ def infer_seed(lock, lock_sha, seed, model_dir, targets, output, device):
     ids_sha = target_ids(files)
     if {path.name for path in targets.iterdir()} != set(files):
         raise ValueError("Inference requires an image-only target bundle")
-    ids = checked_ids(np.load(verified(targets / "ids.npy", ids_sha), allow_pickle=False))
+    ids = checked_ids(np.load(verified(targets / "ids.npy", ids_sha), allow_pickle=False),
+                      lock["ordered_ids_sha256"])
     pixels = {}
     for condition in CONDITIONS:
         name = f"{condition}.npy"
@@ -118,8 +121,10 @@ def infer_seed(lock, lock_sha, seed, model_dir, targets, output, device):
     model_approval = lock["frozen_sha256"][str(seed)]
     frozen = read_json(model_dir / "frozen.json", model_approval)
     identity = frozen["identity"]
-    if (identity["seed"] != seed or identity["source_sha"] != lock["source_sha"]
+    if (identity["seed"] != seed or identity["source_sha"] != lock["training_source_sha"]
             or identity["study_approval_sha256"] != lock["study_approval_sha256"]
+            or identity["split_sha256"] != lock["training_split_sha256"]
+            or identity["config_sha256"] != lock["training_config_sha256"]
             or identity["config_sha256"] != digest(frozen["config"])):
         raise ValueError("Frozen model does not match the study lock")
     best = load_checkpoint(verified(model_dir / "best.ckpt", frozen["best_sha256"]), identity)
@@ -137,7 +142,35 @@ def infer_seed(lock, lock_sha, seed, model_dir, targets, output, device):
     })
 
 
-def locked_seals(lock_sha, seals, seal_hashes):
+def check_sealed_payload(result, ids_sha256):
+    ids = checked_ids(result.ids, ids_sha256)
+    shape = (len(POLICIES), len(ids))
+    if (result.predictions.shape != shape or result.predictions.dtype.kind not in "iu"
+            or np.any((result.predictions < 0) | (result.predictions >= 10))
+            or result.selected.shape != shape or result.selected.dtype != np.bool_
+            or result.logical_passes.shape != shape or result.logical_passes.dtype.kind not in "iu"
+            or result.entropy.shape != ids.shape or not np.isfinite(result.entropy).all()
+            or result.actual_cache_forwards != 5 * len(ids)):
+        raise ValueError("Sealed predictions have an invalid schema or cache cost")
+    allocation = result.selected
+    if allocation[0].any() or not allocation[1:3].all():
+        raise ValueError("Sealed baseline allocation mismatch")
+    expected_passes = 1 + 4 * allocation.astype(np.int16)
+    expected_passes[1] = 3
+    if not np.array_equal(result.logical_passes, expected_passes):
+        raise ValueError("Sealed logical pass accounting mismatch")
+    for begin in range(0, len(ids), CHUNK_SIZE):
+        chunk = slice(begin, begin + CHUNK_SIZE)
+        expected = matched_masks(ids[chunk], result.entropy[chunk])
+        if (not np.array_equal(allocation[5:8, chunk], expected)
+                or not np.all(result.logical_passes[[1, 5, 6, 7], chunk].sum(axis=1) == 360)):
+            raise ValueError("Sealed matched masks or chunk budget mismatch")
+    return result
+
+
+def locked_seals(lock_sha, seals, seal_hashes, ids_sha256):
+    if set(seal_hashes) != set(map(str, SEEDS)):
+        raise ValueError("Expected exactly three seed seals")
     predictions = {}
     for seed in SEEDS:
         directory = seals / str(seed)
@@ -146,19 +179,21 @@ def locked_seals(lock_sha, seals, seal_hashes):
                 or set(manifest["prediction_sha256"]) != set(CONDITIONS)):
             raise ValueError("Incomplete or mismatched prediction seal")
         predictions[seed] = {
-            name: load_sealed(directory / f"{name}.npz", manifest["prediction_sha256"][name])
+            name: check_sealed_payload(
+                load_sealed(directory / f"{name}.npz", manifest["prediction_sha256"][name]), ids_sha256,
+            )
             for name in CONDITIONS
         }
     return predictions
 
 
-def score_study(lock_sha, seals, seal_hashes, label_path, labels_sha):
+def score_study(lock_sha, seals, seal_hashes, label_path, labels_sha, *, ids_sha256):
     """Verify every seal before opening the steward-only labels."""
-    predictions = locked_seals(lock_sha, seals, seal_hashes)
+    predictions = locked_seals(lock_sha, seals, seal_hashes, ids_sha256)
     with np.load(verified(label_path, labels_sha), allow_pickle=False) as bundle:
         if set(bundle.files) != {"ids", "labels"}:
             raise ValueError("Expected the steward-only IDs and labels")
-        ids, labels = checked_ids(bundle["ids"]), bundle["labels"]
+        ids, labels = checked_ids(bundle["ids"], ids_sha256), bundle["labels"]
     shape = (len(SEEDS), len(CONDITIONS), len(POLICIES), SUBSET // CHUNK_SIZE)
     correct, cost = np.empty(shape, dtype=np.int64), np.empty(shape, dtype=np.int64)
     results, examples = {}, {}
@@ -168,10 +203,6 @@ def score_study(lock_sha, seals, seal_hashes, label_path, labels_sha):
             result = predictions[seed][condition]
             results[str(seed)][condition] = policy_metrics(result, ids, labels)
             correct[i, j], cost[i, j] = chunk_totals(result, ids, labels)
-            if not np.all(cost[i, j, [1, 5, 6, 7]] == 360):
-                raise ValueError("Matched policy budget mismatch")
-            if not np.array_equal(result.selected[6], ~result.selected[7]):
-                raise ValueError("Random allocation masks are not complementary")
             delta = (correct[i, j].sum(axis=1) - correct[i, j, 0].sum()) / SUBSET
             for k, policy in enumerate(POLICIES):
                 summary = results[str(seed)][condition]["policies"][policy]
@@ -210,6 +241,11 @@ def score_study(lock_sha, seals, seal_hashes, label_path, labels_sha):
             }
     return {"lock_sha256": lock_sha, "label_sha256": labels_sha, "seal_sha256": seal_hashes,
             "results": results, "condition_summary": summary, "families": families,
+            "actual_cache_forwards": sum(row["actual_cache_forwards"] for seed in results.values()
+                                         for row in seed.values()),
+            "paired_inputs": {"seeds": SEEDS, "conditions": CONDITIONS, "policies": POLICIES,
+                              "chunk_size": CHUNK_SIZE, "correct": correct.tolist(),
+                              "logical_forwards": cost.tolist()},
             "paired": paired_analysis(correct, cost)}, examples
 
 
@@ -245,11 +281,11 @@ def main():
     approval = read_approval(args.approval, args.approval_sha256, scopes[args.stage], args.source_sha)
     if args.stage == "score":
         lock_sha = approval["eval_lock_sha256"]
-        read_approval(args.eval_lock, lock_sha, scopes["infer"], args.source_sha)
+        lock = read_approval(args.eval_lock, lock_sha, scopes["infer"], args.source_sha)
         if args.output.exists():
             raise ValueError("Use a fresh scoring directory")
         result, examples = score_study(lock_sha, args.seals, approval["seals_sha256"], args.labels,
-                                       approval["labels_sha256"])
+                                       approval["labels_sha256"], ids_sha256=lock["ordered_ids_sha256"])
         args.output.mkdir(parents=True, exist_ok=False)
         write_json(args.output / "results.json", result)
         write_json(args.output / "private-flip-ids.json", examples)
@@ -266,7 +302,7 @@ def main():
             raise ValueError("Supply both the checkpoint path and its approved digest")
         config = TrainingConfig(physical_batch=profile["physical_batch"], amp=profile["amp"])
         hardware["amp"] = config.amp
-        profile_sha = check_training_runtime(hardware, approval)
+        profile_sha = check_runtime_profile(hardware, approval)
         images, labels, split = load_pilot_inputs(args.train_bundle, approval["train_manifest_sha256"])
         if split.sha256 != approval["split_sha256"]:
             raise ValueError("Training split differs from the approved split")
@@ -285,9 +321,15 @@ def main():
             "artifact_sha256": {path.name: file_digest(path) for path in args.output.iterdir()},
         }
     else:
+        profile_sha = check_runtime_profile(hardware, approval)
+        torch.cuda.reset_peak_memory_stats()
         seal_sha = infer_seed(approval, args.approval_sha256, args.seed, args.model_dir, args.targets,
                               args.output, "cuda:0")
-        evidence = {"seal_sha256": seal_sha}
+        evidence = {
+            "seal_sha256": seal_sha, "runtime_profile_sha256": profile_sha,
+            "peak_allocated_vram_bytes": torch.cuda.max_memory_allocated(),
+            "peak_reserved_vram_bytes": torch.cuda.max_memory_reserved(),
+        }
     write_json(args.output / "run-evidence.json", {
         **evidence, "runtime": hardware, "wall_seconds": time.monotonic() - started,
     })

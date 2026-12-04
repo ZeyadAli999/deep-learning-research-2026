@@ -1,5 +1,5 @@
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 import numpy as np
 import pytest
@@ -7,11 +7,11 @@ import torch
 
 from aie332.checkpoints import run_identity
 from aie332.data import ordered_ids, training_split
-from aie332.inference import POLICIES, ViewCache, load_sealed
+from aie332.inference import POLICIES, ViewCache, load_sealed, seal_predictions
 from aie332.preflight import runtime_profile_sha256
-from aie332.provenance import file_digest
+from aie332.provenance import digest, file_digest
 from aie332.study import (
-    CONDITIONS, SEEDS, check_training_runtime, infer_seed, parse_args, read_approval, score_study,
+    CONDITIONS, SEEDS, check_runtime_profile, infer_seed, parse_args, read_approval, score_study,
     train_segment, write_json,
 )
 from aie332.training import TrainingConfig, fit
@@ -21,10 +21,10 @@ def test_training_runtime_rejects_a_changed_accelerator_or_precision():
     hardware = {"gpu": "Tesla T4", "amp": False, "vram_free_bytes": 4096}
     profile_sha = runtime_profile_sha256(hardware)
     approval = {"runtime_profile_sha256": profile_sha}
-    assert check_training_runtime(dict(hardware, vram_free_bytes=2048), approval) == profile_sha
+    assert check_runtime_profile(dict(hardware, vram_free_bytes=2048), approval) == profile_sha
     for changed in (dict(hardware, gpu="NVIDIA L4"), dict(hardware, amp=True)):
         with pytest.raises(ValueError, match="differs from approved profile"):
-            check_training_runtime(changed, approval)
+            check_runtime_profile(changed, approval)
 
 SOURCE = "1" * 40
 TRAIN_APPROVAL = "2" * 64
@@ -72,6 +72,8 @@ def test_full_training_freezes_validation_checkpoint_and_refuses_pilot(frozen_ru
 def test_locked_pipeline_keeps_labels_separate_and_detects_tampering(frozen_run, tmp_path, monkeypatch):
     *_, final = frozen_run
     ids = np.array(ordered_ids(range(2400), "test"))
+    ids_sha = digest(ids.tolist())
+    frozen = json.loads((final / "frozen.json").read_text())
     targets = tmp_path / "images"
     targets.mkdir()
     np.save(targets / "ids.npy", ids)
@@ -81,7 +83,10 @@ def test_locked_pipeline_keeps_labels_separate_and_detects_tampering(frozen_run,
         del data
     lock = {
         "target_sha256": {entry.name: file_digest(entry) for entry in targets.iterdir()},
-        "source_sha": SOURCE, "study_approval_sha256": TRAIN_APPROVAL,
+        "source_sha": "4" * 40, "training_source_sha": SOURCE, "study_approval_sha256": TRAIN_APPROVAL,
+        "training_split_sha256": frozen["identity"]["split_sha256"],
+        "training_config_sha256": frozen["identity"]["config_sha256"],
+        "ordered_ids_sha256": ids_sha,
         "frozen_sha256": {"17": file_digest(final / "frozen.json")},
     }
     labels_path = tmp_path / "labels.npz"
@@ -92,6 +97,8 @@ def test_locked_pipeline_keeps_labels_separate_and_detects_tampering(frozen_run,
     with pytest.raises(ValueError, match="image-only"):
         infer_seed(lock, EVAL_LOCK, 17, final, targets, seed_dir, "cpu")
     (targets / "labels.npz").unlink()
+    with pytest.raises(ValueError, match="duplicate-screened manifest"):
+        infer_seed(dict(lock, ordered_ids_sha256="0" * 64), EVAL_LOCK, 17, final, targets, seed_dir, "cpu")
 
     def fixture_cache(model, images, row_ids, stats, **_):
         assert images.shape == (2400, 32, 32, 3)
@@ -111,10 +118,13 @@ def test_locked_pipeline_keeps_labels_separate_and_detects_tampering(frozen_run,
             target.write_bytes((seed_dir / target.name).read_bytes())
         seal_hashes[str(seed)] = write_json(seals / str(seed) / "seal.json", dict(manifest, seed=seed))
 
-    result, examples = score_study(EVAL_LOCK, seals, seal_hashes, labels_path, file_digest(labels_path))
+    label_sha = file_digest(labels_path)
+    result, examples = score_study(EVAL_LOCK, seals, seal_hashes, labels_path, label_sha, ids_sha256=ids_sha)
     assert set(result["families"]) == {"blur", "digital"}
     assert set(result["results"]["17"]) == set(CONDITIONS)
     assert set(result["paired"]) == {"accuracy_gain_pp", "budget_drift_reduction"}
+    assert result["actual_cache_forwards"] == 288000
+    assert np.asarray(result["paired_inputs"]["correct"]).shape == (3, 8, len(POLICIES), 20)
     assert all(len(row["helpful"]) == len(row["harmful"]) == 2 for row in examples.values())
     condition = CONDITIONS[0]
     sealed = seed_dir / f"{condition}.npz"
@@ -126,7 +136,14 @@ def test_locked_pipeline_keeps_labels_separate_and_detects_tampering(frozen_run,
     sealed.write_bytes(b"tampered")
     # The missing label file would fail if the code opened it before validating the seal.
     with pytest.raises(ValueError, match="Prediction artifact digest"):
-        score_study(EVAL_LOCK, seals, seal_hashes, tmp_path / "absent", file_digest(labels_path))
+        score_study(EVAL_LOCK, seals, seal_hashes, tmp_path / "absent", label_sha, ids_sha256=ids_sha)
+
+    manifest["prediction_sha256"][condition] = seal_predictions(
+        sealed, replace(prediction, actual_cache_forwards=11999),
+    )
+    seal_hashes["17"] = write_json(seed_dir / "seal.json", manifest)
+    with pytest.raises(ValueError, match="schema or cache cost"):
+        score_study(EVAL_LOCK, seals, seal_hashes, tmp_path / "absent", label_sha, ids_sha256=ids_sha)
 
 
 def test_stage_approval_is_bound_to_scope_source_and_protocol(tmp_path):
