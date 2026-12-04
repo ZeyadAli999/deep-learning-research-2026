@@ -29,6 +29,14 @@ The preliminary start was pinned to Git commit `d313f74367b73e99cde622cddec68f93
 
 The corrected start was submitted at 18:08 Cairo time as `aie332-t03-start-4b94555/2` with source commit `4b945559d27fb5b7c7f40ad3aba50fc0897a9291` and bundle SHA-256 `2f57bc4e3372cb488c2c47aee236fd0fdbb475a141efe06f21c8e995abcb2c08`. Read-only monitoring encountered intermittent API timeouts. Successful calls still reported the same queued version at 18:22 Cairo time. No duplicate was submitted. The corrected recovery will require the corrected start's completed and verified output. Cross-session numerical equivalence remains open. The preliminary checkpoints cannot be loaded under a different source identity.
 
+## TASK 03R follow-up
+
+On December 4 at 18:30:56 Cairo time, `kaggle kernels status zeyadsaid777/aie332-t03-start-4b94555/2` still returned `KernelWorkerStatus.QUEUED`. The authenticated `kaggle quota` call reported 0.03 GPU hours used and 29.97 remaining on the account, the same rounded reading as at the end of TASK 03. No cloud job was submitted in TASK 03R. The queue has produced no corrected runtime, artifact hashes or numerical differences to report. The account quota is separate from the original 30-minute authorization.
+
+The existing job must finish successfully before attaching its hash-verified epoch-one and uninterrupted-reference checkpoints to one private corrected resume. Use source identity `4b945559d27fb5b7c7f40ad3aba50fc0897a9291`, even after this documentation and pilot code are committed. Confirm compatible runtime, quota and elapsed usage before launching. Retain `atol=1e-7` and `rtol=1e-6` for floating comparisons and exact checks for integer and RNG state. Verify model, best model, optimizer, scheduler, RNG and metrics history, with wall-clock durations excluded from numerical equality. Record the corrected runtime, observed differences and artifact hashes once available.
+
+`python -m pytest -q` passed **33 local tests in 12.79 s** after adding the separate pilot continuation, phase timings and runtime-profile check. This CPU result leaves the corrected Kaggle recovery gate open. The proposed private data route and its unresolved permission requirement are in [pilot readiness](PILOT_READINESS.md).
+
 ## Commands and privacy
 
 The CLI used the existing OAuth session. These are the command forms used with the exact private version identifiers above and in the final verification below. Staged files, provider logs and checkpoints remain in the private cloud resources and local artifact folders outside Git.
