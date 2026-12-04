@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_PATHS = ("src/aie332", "configs/protocol.json", "requirements.txt")
 SLUG = r"[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*"
+DATASET = rf"{SLUG}(?:/[1-9][0-9]*)?"
 
 
 def git(*arguments):
@@ -25,13 +26,13 @@ def dump(path, payload):
 def prepare(commit, output, kernel, source_dataset, *, preflight=False, recovery_dataset=None, recovery_proof=None):
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("Supply an exact full lowercase commit ID")
-    if not all(re.fullmatch(SLUG, slug) for slug in (kernel, source_dataset)):
-        raise ValueError("Kaggle input and notebook IDs must be owner/slug")
+    if not re.fullmatch(SLUG, kernel) or not re.fullmatch(DATASET, source_dataset):
+        raise ValueError("Kaggle notebook needs owner/slug and dataset accepts an optional /version")
     if (recovery_dataset is None) != (recovery_proof is None):
         raise ValueError("Recovery dataset and proof must be supplied together")
     recovery_files = {}
     if recovery_dataset:
-        if not preflight or not re.fullmatch(SLUG, recovery_dataset):
+        if not preflight or not re.fullmatch(DATASET, recovery_dataset):
             raise ValueError("Recovery inputs require preflight mode and a private dataset slug")
         proof = json.loads(recovery_proof.read_text(encoding="utf-8"))
         if proof["source_sha"] != commit or proof["stage"] != "start":
@@ -68,6 +69,7 @@ def prepare(commit, output, kernel, source_dataset, *, preflight=False, recovery
         "files": {name: hashlib.sha256(content).hexdigest() for name, content in files.items()},
     }
     dump(source_dir / "manifest.json", manifest)
+    manifest_digest = hashlib.sha256((source_dir / "manifest.json").read_bytes()).hexdigest()
     dataset_sources = [source_dataset]
     if recovery_dataset:
         dataset_sources.append(recovery_dataset)
@@ -80,17 +82,24 @@ def prepare(commit, output, kernel, source_dataset, *, preflight=False, recovery
 import hashlib
 import zipfile
 
-# This setup notebook verifies only source provenance. It runs no experiment.
-candidates = list(Path('/kaggle/input').rglob('source.zip'))
-if len(candidates) != 1:
-    raise ValueError('Attach exactly one approved, pinned source bundle')
-bundle = candidates[0].read_bytes()
-if hashlib.sha256(bundle).hexdigest() != {manifest['bundle_sha256']!r}:
-    raise ValueError('Source bundle digest mismatch')
-with zipfile.ZipFile(candidates[0]) as source:
-    for path, expected in {manifest['files']!r}.items():
-        if hashlib.sha256(source.read(path)).hexdigest() != expected:
-            raise ValueError(f'Source digest mismatch: {{path}}')
+expected_files = {manifest['files']!r}
+attached = [path for path in Path('/kaggle/input').rglob('manifest.json')
+            if hashlib.sha256(path.read_bytes()).hexdigest() == {manifest_digest!r}]
+if len(attached) != 1:
+    raise ValueError('Attach exactly one source input with the pinned manifest digest')
+source_root = attached[0].parent
+bundle = source_root / 'source.zip'
+if bundle.is_file():
+    if hashlib.sha256(bundle.read_bytes()).hexdigest() != {manifest['bundle_sha256']!r}:
+        raise ValueError('Source bundle digest mismatch')
+    with zipfile.ZipFile(bundle) as archive:
+        payloads = {{name: archive.read(name) for name in expected_files}}
+else:
+    # Kaggle can unpack uploaded archives into a same-stem directory.
+    payloads = {{name: (source_root / 'source' / name).read_bytes() for name in expected_files}}
+for name, expected in expected_files.items():
+    if hashlib.sha256(payloads[name]).hexdigest() != expected:
+        raise ValueError(f'Source digest mismatch: {{name}}')
 print('Verified source commit', {commit!r})
 """
     if preflight:
@@ -110,8 +119,10 @@ for name, expected in expected_recovery.items():
         raise ValueError('Recovery inputs must come from one attached generation')
     recovery = attachments[0].parent
 with tempfile.TemporaryDirectory() as directory:
-    with zipfile.ZipFile(candidates[0]) as source:
-        source.extractall(directory, members=list({manifest['files']!r}))
+    for name, payload in payloads.items():
+        target = Path(directory) / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(payload)
     environment = dict(os.environ, PYTHONPATH=str(Path(directory) / 'src'),
                        CUBLAS_WORKSPACE_CONFIG=':4096:8')
     command = [sys.executable, '-m', 'aie332.preflight', '--source-sha', {commit!r},
