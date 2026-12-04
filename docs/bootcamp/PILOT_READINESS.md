@@ -4,6 +4,8 @@ The [pilot launcher](../../src/aie332/pilot.py) has a bounded start stage and a 
 
 TASK 05 supplies conditional authorization for acquisition, private staging and the measured pilot. This authorization takes effect when the synthetic recovery passes and the team confirms the basis for the necessary private Kaggle copies. Full training remains a separate approval.
 
+The original correspondence verifying the scoped CIFAR-10 permission was checked on December 4. The remaining execution gate for the train-only pilot is successful synthetic recovery. [Verified permission scope](CIFAR_DATA_ROUTE.md#scoped-cifar-10-permission-received)
+
 ## CIFAR-10 terms and conditional private route
 
 - **Original release.** The University of Toronto page identifies the authors, describes the official splits, gives downloadable archives and checksums, and requests citation of Alex Krizhevsky's 2009 technical report. It does not state a comprehensive image license or an express grant for uploading the pixels to a third-party cloud. Record the terms as **unspecified at the original source**. [Toronto release](https://www.cs.toronto.edu/~kriz/cifar.html)
