@@ -93,7 +93,7 @@ def figures(root, scored, macro):
         axes[0, 0].errorbar(x + shift, np.mean(series, 1), yerr=np.std(series, 1, ddof=1), fmt="o",
                             label=name, color=color, capsize=2, ms=3.5)
     axes[0, 0].set(title="Threshold transfer", ylabel="Signed drift (passes/image)")
-    axes[0, 0].legend(loc="best", frameon=False, fontsize=7)
+    axes[0, 0].legend(loc="center right", bbox_to_anchor=(.98, .62), frameon=False, fontsize=7)
     differences = [[100*(grid[s][c]["policies"]["entropy_rank"]["accuracy"] -
                          grid[s][c]["policies"]["random_expected"]["accuracy"]) for s in seeds]
                    for c in conditions]
