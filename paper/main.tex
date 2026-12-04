@@ -1,0 +1,264 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+
+\newcommand{\pending}{\textit{Pending}}
+\newcommand{\tta}{\textsc{TTA}}
+
+\begin{document}
+
+\title{Does Selective Test-Time Augmentation Stay Within Budget Under Corruption Shift?}
+\author{\IEEEauthorblockN{Author list pending team confirmation}
+\IEEEauthorblockA{AIE332 Deep Learning Course Project}}
+\maketitle
+
+\begin{abstract}
+Selective test-time augmentation allocates extra model evaluations to uncertain
+images. A threshold fitted on validation data can change the realized number of
+evaluations when inputs shift, complicating comparisons at a fixed inference
+budget. We specify two paired experiments with a CIFAR ResNet-20 and held-out
+CIFAR-10-C corruptions. The first measures whether fitting a frozen entropy
+threshold on noisy validation images reduces budget drift relative to fitting on
+clean validation images. The second compares entropy-ranked and uniform random
+allocation at exactly three image-forward passes per input on average. The design
+separates budget transfer from the accuracy value of selecting particular inputs
+and tracks both helpful and harmful prediction flips. Experimental results are
+pending.
+\end{abstract}
+
+\begin{IEEEkeywords}
+test-time augmentation, corruption robustness, selective inference, compute budget
+\end{IEEEkeywords}
+
+\section{Introduction}
+Test-time augmentation (\tta) averages predictions from several views of an
+input. Extra views can correct a prediction, but they can also change a correct
+prediction into an error~\cite{shanmugam2021better}. Selective \tta{} spends
+additional passes on only some inputs~\cite{son2023selective}. This makes
+uncertainty a resource-allocation signal as well as a model statistic. At
+deployment, a shift in the uncertainty distribution can change the proportion
+of inputs that exceed a fixed threshold. A policy can then use a different
+budget than intended even when its threshold and classifier stay fixed.
+
+We ask two questions. First, does fitting a frozen entropy cutoff on noisy
+validation images reduce the absolute deviation from a nominal three-pass
+budget on unseen blur and digital corruptions? Second, with the realized budget
+fixed at exactly three passes per image on average, does giving extra views to
+the highest-entropy inputs improve top-1 accuracy relative to uniform random
+allocation?
+
+The planned contributions are:
+\begin{enumerate}
+  \item A paired threshold-transfer experiment that changes the validation
+  distribution and measures signed and absolute budget drift on held-out
+  corruptions.
+  \item An equal-cost allocation comparison that holds the model, images and view
+  pool fixed and uses a complementary random control.
+  \item A condition-level diagnosis of helpful and harmful flips, with paired
+  uncertainty estimates and separate accounting for policy passes and cache work.
+\end{enumerate}
+
+\section{Related Work}
+Son and Kang use predictive uncertainty to decide which inputs receive
+additional augmentations~\cite{son2023selective}. Mocerino et al.\ adapt the
+number of passes through a confidence-based stopping rule~\cite{mocerino2021adaptta}.
+Yang's SA-TTS fits compute-allocation thresholds on validation data and evaluates
+them under corruption~\cite{yang2026satts}. Its Table II reports different
+realized average pass counts for the dynamic and fixed policies in the
+DeiT-S/16 comparison. Mittal et al.\ learn a sequential augmentation policy
+with reinforcement learning~\cite{mittal2026adaptive}. These studies motivate
+testing the validation threshold separately from the allocation rule.
+
+Shanmugam et al.\ study how aggregation choices affect accuracy and the direction
+of prediction changes~\cite{shanmugam2021better}. We hold aggregation fixed and
+use paired flip analysis to examine allocation. The corruption-benchmark
+framework of Hendrycks and Dietterich provides the setting for controlled
+distribution shifts~\cite{hendrycks2019robustness,hendrycks2019cifarc}. Our study
+uses prespecified controls and does not attempt to reproduce the full Son--Kang
+or SA-TTS systems.
+
+\section{Methodology}
+\subsection{View Pool and Score}
+For each already corrupted image, evaluate a fixed pool consisting of the
+identity, a horizontal flip, and two-pixel translations left, right and up
+with reflection padding. Normalize after applying the view transform.
+Let \(p_0(c\mid x)\) be the frozen model's identity-view softmax probability for
+class \(c\). The score is
+\[
+H(x)=-\sum_{c=1}^{10}p_0(c\mid x)\log p_0(c\mid x),
+\]
+with \(0\log 0=0\). For a selected set of views, average their FP32
+probabilities before taking the top-1 class. An exact class tie is resolved
+by the lowest class index.
+
+\subsection{Frozen Threshold Transfer}
+For each training seed, fit two empirical median cutoffs, one on clean
+validation images and one on corrupted copies of the same validation IDs.
+Average the two middle scores when computing the median. At evaluation,
+an image receives four extra views only if its score strictly exceeds the
+applicable frozen cutoff. For \(N\) inputs and \(K\) triggers, the logical
+cost is \(N+4K\) image-forward passes. Report actual validation trigger rates
+and both signed and absolute deviation of the test mean from three passes.
+
+\subsection{Allocation at Exact Cost}
+Partition the locked test order into chunks of 120 inputs. The rank policy
+allocates four extra views to the 60 highest-entropy inputs, breaking ties by
+original image ID. The random policy allocates the same views to 60 inputs
+in a fixed pseudorandom ID order. Its complementary mask selects the other
+60. Average the two random-mask rates to obtain the uniform-allocation
+expectation for additive outcomes. The masks are controls, and the three
+trained checkpoints are the training replicates.
+
+Each allocation performs 360 logical passes per chunk in an implementation
+that evaluates only the requested views. Fixed-three \tta{} spends the same
+budget by applying identity, flip and left shift to every image. Identity and
+fixed-five are reference policies. Replay computes all five views in a
+shared cache. Cache work and logical policy costs are reported separately.
+
+\section{Experimental Setup}
+\subsection{Data, Splits and Custody}
+Use the original CIFAR-10 training release~\cite{krizhevsky2009learning}.
+Hold out 500 original training IDs per class with a deterministic hash order.
+Train on the remaining 45,000 images. The same 5,000 held-out IDs provide
+clean validation, checkpoint selection and one noisy copy per ID. Assign
+equal groups to Gaussian and shot noise at severities 2 and 4 using the
+deterministic protocol. Normalize using only unaugmented training pixels.
+
+For evaluation, use motion blur, defocus blur, JPEG compression and pixelation
+from the official CIFAR-10-C archive, each at severities 2 and 4. Exclude
+published train--test and within-test duplicate IDs before drawing the fixed
+2,400-ID slice~\cite{barz2020cifar}, and reuse those IDs and their chunk order
+across the eight conditions. Lock the source, manifests, policies and
+checkpoint choices before the steward releases any target images for
+inference. Seal label-free predictions and pass logs before the steward joins
+official labels once for scoring.
+
+\subsection{Model, Training and Compute}
+Train CIFAR ResNet-20 with option-A shortcuts~\cite{he2016deep}, using seeds
+17, 41 and 83, a 30-epoch cosine learning-rate schedule starting at 0.1,
+SGD with momentum 0.9, weight decay 0.0005 on convolution and linear weights,
+an effective batch of 128 and cross-entropy. Train with four pixels of
+reflection padding, random \(32\times32\) crops and horizontal flips.
+For each seed, select the highest clean-validation single-pass accuracy,
+breaking ties at the earliest epoch, and share that frozen checkpoint across
+all policies. Heavy computation uses private Kaggle. Actual accelerator,
+precision, physical batch, timings and recovery evidence for the research runs
+are \pending.
+
+\subsection{Endpoints and Uncertainty}
+For threshold transfer, the primary paired effect is clean-cutoff minus
+noise-cutoff absolute pass deviation, calculated per condition before averaging.
+For matched allocation, it is entropy-rank minus expected random top-1
+accuracy in percentage points. Each held-out condition has equal weight.
+Report all paired seed differences and their mean and sample standard deviation.
+Use 10,000 paired cluster bootstrap draws of chunk IDs, carrying arms, conditions
+and checkpoints together. Report 95\% and Bonferroni-adjusted 97.5\% intervals.
+Directional claims require the adjusted interval to exclude zero in the
+expected direction. Report wrong-to-correct and correct-to-wrong flip rates
+against the identity predictions on the same images.
+
+\section{Results and Analysis}
+All outcome cells and data figures are pending the locked official scoring
+event. Table~\ref{tab:primary} reserves space for the primary effects, and
+Table~\ref{tab:policies} gives the reporting layout for cost, accuracy and flips.
+Fixed logical budgets in the table follow from the design. No empirical results
+are present. Figs.~\ref{fig:drift} and~\ref{fig:matched} reserve space for the
+two primary comparisons. Report each corruption and severity separately,
+including both flip directions and errors on unselected examples by entropy quartile.
+
+\begin{table}[t]
+  \caption{Primary paired effects. All outcome cells are pending.}
+  \label{tab:primary}
+  \centering
+  \footnotesize
+  \begin{tabular}{lcc}
+    \toprule
+    Contrast & Mean \(\pm\) SD & Adjusted CI \\
+    \midrule
+    Absolute drift reduction & \pending & \pending \\
+    Accuracy gain (pp) & \pending & \pending \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \caption{Planned condition-level table. Passes are per input.}
+  \label{tab:policies}
+  \centering
+  \footnotesize
+  \begin{tabular}{lcccc}
+    \toprule
+    Policy & Passes & Acc. & Helpful & Harmful \\
+    \midrule
+    Identity & 1 & \pending & \pending & \pending \\
+    Fixed-three & 3 & \pending & \pending & \pending \\
+    Fixed-five & 5 & \pending & \pending & \pending \\
+    Clean cutoff & \pending & \pending & \pending & \pending \\
+    Noise cutoff & \pending & \pending & \pending & \pending \\
+    Entropy rank & 3 & \pending & \pending & \pending \\
+    Random expected & 3 & \pending & \pending & \pending \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fbox{\parbox{0.89\columnwidth}{\centering
+  \pending\ data figure\\
+  Per-condition signed pass deviation from the three-pass target.}}
+  \caption{Planned display for frozen threshold transfer, grouped by corruption
+  family and severity.}
+  \label{fig:drift}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \fbox{\parbox{0.89\columnwidth}{\centering
+  \pending\ data figure\\
+  Accuracy contrast and helpful/harmful flips under exact matched cost.}}
+  \caption{Planned display for entropy rank and uniform random allocation.}
+  \label{fig:matched}
+\end{figure}
+
+\section{Conclusion}
+This study is designed to distinguish threshold budget transfer from the
+accuracy value of adaptive allocation under equal realized cost. The answers
+to both research questions and their implications are \pending.
+
+\section*{Limitations}
+The design uses one model family, three trained models, one source-noise
+family and a fixed slice of synthetic target corruptions. Published duplicate
+annotations can miss other similar images. The paired bootstrap conditions on
+the selected models and corruptions. Chunked ranking is an offline batch
+policy. Forward counts measure model work and cannot establish latency,
+throughput or energy changes without separate measurement.
+
+\section*{Author Contributions}
+\pending\ team confirmation. Before submission, each human author will record
+their actual roles and substantive contributions to design, software, data
+stewardship, experiments, analysis, writing or review. Confirm name order and
+attributions against team approval and the repository record.
+
+\section*{LLM-Use Statement}
+The team used ChatGPT to review the scientific protocol and OpenAI Codex to help
+implement software and tests, organize literature evidence and draft this
+manuscript skeleton. Before submission the
+human authors will verify the citations, code, results and claims and update
+this statement to reflect actual use.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\appendices
+\section{Reproducibility Checklist}
+\begin{itemize}
+  \item Hypotheses, policies, splits, budgets and reporting rules specified.
+  \item Actual input versions and digests, test-lock record and code commit \pending.
+  \item Actual runtime environment, run logs and checkpoint provenance \pending.
+  \item Per-seed tables, uncertainty calculations and figure commands \pending.
+  \item Dataset credits specified. Cloud-use clearance and retention record \pending.
+  \item Human authorship, contribution records and final AI-use disclosure reviewed before submission.
+\end{itemize}
+\end{document}

@@ -115,6 +115,7 @@ def test_interrupted_resume_exact_trajectory_and_log_rebuild(synthetic_run):
     )
     log = [json.loads(row) for row in (root / "resume" / "epochs.jsonl").read_text().splitlines()]
     assert [row["epoch"] for row in log] == [0, 1]
+    assert all(0 <= row["train_accuracy"] <= 1 and row["validation_loss"] >= 0 for row in log)
     assert (root / "resume" / "best.ckpt").is_file()
 
 

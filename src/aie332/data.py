@@ -119,6 +119,13 @@ def read_duplicate_metadata(path, expected_blob):
     return content.decode("utf-8")
 
 
+def locked_test_ids(cross_split_csv, within_test_csv):
+    """Build the official ID manifest from the two reviewed metadata files only."""
+    cross_split = read_duplicate_metadata(cross_split_csv, "21a98d6c7f35171a232041d167d39e5e56c3230f")
+    within_test = read_duplicate_metadata(within_test_csv, "995e6abd6ad555086d08f82d4a4e179725536e9e")
+    return test_slice(excluded_ids(cross_split, within_test=False) | excluded_ids(within_test, within_test=True))
+
+
 def test_slice(excluded, *, test_count=10000, subset=2400, chunk_size=120):
     if chunk_size < 1 or subset < 1 or subset % chunk_size:
         raise ValueError("Test slice must consist of complete nonempty chunks")
@@ -156,8 +163,8 @@ def read_corruption(path, *, test_count=10000):
     return images
 
 
-def extract_allowed(archive, destination, expected_members, *, sha256):
-    """Extract exact regular file names and byte bounds into a fresh directory."""
+def extract_allowed(archive, destination, expected_members, *, sha256, skipped_members=None):
+    """Validate the complete regular-file inventory and extract only selected members."""
     archive = Path(archive)
     destination = Path(destination)
     if not hmac.compare_digest(file_digest(archive), sha256):
@@ -165,9 +172,14 @@ def extract_allowed(archive, destination, expected_members, *, sha256):
     if destination.exists():
         raise FileExistsError(destination)
     allowed = dict(expected_members)
-    if not allowed or any(limit <= 0 for limit in allowed.values()):
-        raise ValueError("An allowlist with positive per-member limits is required")
+    skipped = {} if skipped_members is None else dict(skipped_members)
+    inventory = allowed | skipped
+    if (not allowed or len(inventory) != len(allowed) + len(skipped)
+            or len({name.casefold() for name in inventory}) != len(inventory)
+            or any(limit <= 0 for limit in inventory.values())):
+        raise ValueError("Selected and skipped inventories must be disjoint with positive limits")
     seen = set()
+    regular = set()
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as temporary:
         stage = Path(temporary) / "extracted"
@@ -181,17 +193,21 @@ def extract_allowed(archive, destination, expected_members, *, sha256):
                         or name.startswith("/") or ".." in parts or name.casefold() in seen):
                     raise ValueError(f"Unsafe or duplicate tar member: {raw_name}")
                 seen.add(name.casefold())
-                if member.isdir() and any(path.startswith(name + "/") for path in allowed):
+                if member.isdir() and any(path.startswith(name + "/") for path in inventory):
                     continue
-                if not member.isfile() or name not in allowed or not 0 < member.size <= allowed[name]:
+                if (member.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or name not in inventory
+                        or not 0 < member.size <= inventory[name]):
                     raise ValueError(f"Unexpected tar member: {raw_name}")
+                regular.add(name)
+                if name in skipped:
+                    continue
                 target = stage.joinpath(*parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with bundle.extractfile(member) as source, target.open("xb") as output:
                     shutil.copyfileobj(source, output)
                 if target.stat().st_size != member.size:
                     raise ValueError("Truncated archive member")
-        if not all((stage / name).is_file() for name in allowed):
+        if regular != set(inventory):
             raise ValueError("Missing expected archive members")
         stage.rename(destination)
 

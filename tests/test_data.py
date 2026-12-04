@@ -85,6 +85,50 @@ def test_safe_extract_and_verify_digest(tmp_path):
         data.extract_allowed(archive, output, {"input/batch": 1}, sha256=file_digest(archive))
 
 
+def test_extracts_selected_members_and_validates_known_skips(tmp_path):
+    archive, output = tmp_path / "fixture.tar", tmp_path / "output"
+    write_archive(archive, [("train/batch", tarfile.REGTYPE), ("heldout/part", tarfile.REGTYPE)])
+    data.extract_allowed(archive, output, {"train/batch": 1}, sha256=file_digest(archive),
+                         skipped_members={"heldout/part": 1})
+    assert (output / "train/batch").read_bytes() == b"x"
+    assert not (output / "heldout").exists()
+
+
+@pytest.mark.parametrize("extras", [
+    [],
+    [("heldout/part", tarfile.SYMTYPE)],
+    [("heldout/part", tarfile.REGTYPE), ("HELDOUT/PART", tarfile.REGTYPE)],
+    [("heldout/part", tarfile.REGTYPE), ("outside", tarfile.REGTYPE)],
+])
+def test_skipped_inventory_rejects_missing_unsafe_duplicate_or_unknown_members(tmp_path, extras):
+    archive, output = tmp_path / "fixture.tar", tmp_path / "output"
+    write_archive(archive, [("train/batch", tarfile.REGTYPE), *extras])
+    with pytest.raises(ValueError):
+        data.extract_allowed(archive, output, {"train/batch": 1}, sha256=file_digest(archive),
+                             skipped_members={"heldout/part": 1})
+    assert not output.exists()
+
+
+def test_known_skipped_member_still_has_a_size_bound(tmp_path):
+    archive, output = tmp_path / "fixture.tar", tmp_path / "output"
+    with tarfile.open(archive, "w") as bundle:
+        for name, payload in (("train/batch", b"a"), ("heldout/part", b"too large")):
+            member = tarfile.TarInfo(name)
+            member.size = len(payload)
+            bundle.addfile(member, io.BytesIO(payload))
+    with pytest.raises(ValueError, match="Unexpected tar member"):
+        data.extract_allowed(archive, output, {"train/batch": 1}, sha256=file_digest(archive),
+                             skipped_members={"heldout/part": 1})
+    assert not output.exists()
+
+
+def test_official_metadata_helper_refuses_unpinned_fixture(tmp_path):
+    path = tmp_path / "duplicates.csv"
+    path.write_text("TestID,TrainID,Distance,Judgment\n1,2,0.1,1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="blob digest"):
+        data.locked_test_ids(path, path)
+
+
 @pytest.mark.parametrize("members", [
     [("../outside", tarfile.REGTYPE)],
     [("/outside", tarfile.REGTYPE)],

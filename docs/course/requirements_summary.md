@@ -17,9 +17,9 @@ Original source filenames:
 - 12-minute team presentation + 5-minute Q&A, everyone participates.
 - Grading 12 marks total: report/writing 2; novelty/method/experimental design 4; implementation/rigor/analysis 4; presentation/individual 2. Optional publication submission bonus requires instructor sign-off.
 
-## Important unresolved contradiction
-The Student Guide calls stages Day 3 / 7 / 19 / 26 / 28–30, starting from Day 1 of guide release. The separate project_guidelines names Weeks 2 / 4 / 8 / 12 / 13. **Do not assert a calendar date without instructor confirmation.**
+## Historical schedule discrepancy and current course inputs
+The Student Guide calls stages Day 3 / 7 / 19 / 26 / 28–30, starting from Day 1 of guide release. The separate project_guidelines names Weeks 2 / 4 / 8 / 12 / 13. The user subsequently confirmed final submission on **December 20, 2026**, a **December 18 internal target**, and the **LaTeX IEEEtran conference** format.
 
-Other blockers: no provided actual `report_template.zip`; instructor has not confirmed precise course LMS upload links; record actual team-member roles and IDs only after repo is Private.
+Exact submission hour and route and any instructor-specific IEEEtran overlay remain unconfirmed. Record actual team responsibilities and keep confidential student data out of Git.
 
 Do NOT treat this summary as a replacement for reading and citing the official PDFs.
