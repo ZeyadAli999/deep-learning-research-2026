@@ -90,3 +90,12 @@ At 20:08:20 Cairo time on December 4, the CLI reported `aie332-t03-start-4b94555
 The two verified recovery checkpoints were the only files in the private recovery input version 1. Upload and ready status took 20.876 s. Read-back metadata confirmed private inputs, a private notebook and internet disabled. The recovery verifier uses source `4b945559d27fb5b7c7f40ad3aba50fc0897a9291` and the original bundle digest `2f57bc4e3372cb488c2c47aee236fd0fdbb475a141efe06f21c8e995abcb2c08`. The single GPU recovery version `aie332-t03-resume-4b94555/2` was submitted at 20:10:08 Cairo time with a 180 s cap and unchanged tolerances. Version 1 was saved with `--no-run` to verify configuration. Account GPU usage after the corrected start was 0.04 hours, with 29.96 available.
 
 At 20:28:01 Cairo time the exact recovery version was still `QUEUED`, with no files or logs available and 0.04 GPU hours used on the account. The numerical recovery comparison is pending. No duplicate GPU job was submitted.
+
+At 21:17 Cairo time on December 4 the exact recovery version reported `COMPLETE`. Recovery ran in 9.273 s on the same Tesla T4 runtime profile. The artifact retrieval took 6.871 s. All downloaded hashes matched. The cloud comparison and an independent comparison of the downloaded checkpoints both found a maximum absolute tensor difference of **0.0** at `atol=1e-7`, `rtol=1e-6`. The final and best model, optimizer, scheduler, scaler, RNG and training history passed, excluding wall-clock durations. Epoch order digests matched exactly. Inference again preserved BatchNorm and counted 360 logical passes per matched policy and 600 actual cached forwards. Account quota showed 0.05 GPU hours used and 29.95 available.
+
+| Corrected recovery artifact | SHA-256 |
+|---|---|
+| `resumed-last.ckpt` | `b0d65ee02fe6f47f95f6ffcc44b813886d3907f797d6589026033ed039dfd566` |
+| `resumed-best.ckpt` | `e37b61f93ea8e4c34ab1f50efa6405f27be4349dac2bf307e4f3b1047b7bc107` |
+| `resumed-epochs.jsonl` | `f1f10455a4d250f2d29cc8892d247a4b3756abfefba233d8eaf670335c27eddc` |
+| `evidence.json` | `6076f404b80cf3fa81b7700ded0d6930153afb391c70c329d5708425de3190e9` |

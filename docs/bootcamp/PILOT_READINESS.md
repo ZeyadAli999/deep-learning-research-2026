@@ -4,7 +4,7 @@ The [pilot launcher](../../src/aie332/pilot.py) has a bounded start stage and a 
 
 TASK 05 supplies conditional authorization for acquisition, private staging and the measured pilot. This authorization takes effect when the synthetic recovery passes and the team confirms the basis for the necessary private Kaggle copies. Full training remains a separate approval.
 
-The original correspondence verifying the scoped CIFAR-10 permission was checked on December 4. The remaining execution gate for the train-only pilot is successful synthetic recovery. [Verified permission scope](CIFAR_DATA_ROUTE.md#scoped-cifar-10-permission-received)
+The original correspondence verifying the scoped CIFAR-10 permission was checked on December 4. The corrected fresh-session synthetic recovery passed the same day. Both pre-acquisition gates for the train-only pilot are cleared. [Verified permission scope](CIFAR_DATA_ROUTE.md#scoped-cifar-10-permission-received) · [Recovery evidence](KAGGLE_PREFLIGHT.md#corrected-start-and-recovery)
 
 ## CIFAR-10 terms and conditional private route
 
