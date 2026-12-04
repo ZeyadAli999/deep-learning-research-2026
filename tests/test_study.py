@@ -8,11 +8,23 @@ import torch
 from aie332.checkpoints import run_identity
 from aie332.data import ordered_ids, training_split
 from aie332.inference import POLICIES, ViewCache, load_sealed
+from aie332.preflight import runtime_profile_sha256
 from aie332.provenance import file_digest
 from aie332.study import (
-    CONDITIONS, SEEDS, infer_seed, parse_args, read_approval, score_study, train_segment, write_json,
+    CONDITIONS, SEEDS, check_training_runtime, infer_seed, parse_args, read_approval, score_study,
+    train_segment, write_json,
 )
 from aie332.training import TrainingConfig, fit
+
+
+def test_training_runtime_rejects_a_changed_accelerator_or_precision():
+    hardware = {"gpu": "Tesla T4", "amp": False, "vram_free_bytes": 4096}
+    profile_sha = runtime_profile_sha256(hardware)
+    approval = {"runtime_profile_sha256": profile_sha}
+    assert check_training_runtime(dict(hardware, vram_free_bytes=2048), approval) == profile_sha
+    for changed in (dict(hardware, gpu="NVIDIA L4"), dict(hardware, amp=True)):
+        with pytest.raises(ValueError, match="differs from approved profile"):
+            check_training_runtime(changed, approval)
 
 SOURCE = "1" * 40
 TRAIN_APPROVAL = "2" * 64

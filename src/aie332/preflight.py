@@ -21,7 +21,7 @@ from .__main__ import _training_fixture, _unlabeled_target
 from .checkpoints import load_checkpoint, run_identity
 from .inference import create_view_cache, fit_validation_cutoffs, replay
 from .model import CifarResNet20
-from .provenance import atomic_write, canonical_json, file_digest
+from .provenance import atomic_write, canonical_json, digest, file_digest
 from .training import TrainingConfig, fit
 
 
@@ -57,6 +57,12 @@ def runtime():
         "cudnn_benchmark": torch.backends.cudnn.benchmark,
         "cudnn_tf32": torch.backends.cudnn.allow_tf32, "matmul_tf32": torch.backends.cuda.matmul.allow_tf32,
     }
+
+
+def runtime_profile_sha256(hardware):
+    """Fingerprint the runtime fields used by both the measured pilot and full training."""
+    volatile = {"vram_free_bytes", "working_disk_free_bytes", "working_disk_total_bytes"}
+    return digest({key: value for key, value in hardware.items() if key not in volatile})
 
 
 def compare_states(continued, reference):
