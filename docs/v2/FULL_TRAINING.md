@@ -4,20 +4,28 @@ The run series follows the [accepted TASK 13 review](https://github.com/ZeyadAli
 
 Task 14 uses private, offline Kaggle T4 sessions, with computation on `cuda:0` only. The production source is `676d2bbe981c13d0fb08aa7c86e0d03f1f9c4df7`. The launcher verifies the archived source and offline wheel hashes before execution. The worker verifies the training-only manifest, split, seed and recipe, plus the full numerical fingerprint and the exact synthetic Linux replay. Checkpoints and coefficient files stay in private storage. This stage uses training-derived inputs only.
 
-## Verified progress
+## Verified training
 
-| Seed | Verified epochs | Selected epoch | Clean validation accuracy | Clean validation cross-entropy | Training wall time |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 17 | 30 | 29 | 90.60% | 0.286799 | 1,222.847 s |
-| 41 | 30 | 30 | 90.16% | 0.291090 | 1,243.834 s |
+| Seed | Selected epoch | Selected accuracy | Selected loss | Final accuracy | Final loss | Training wall time |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 17 | 29 | 90.60% | 0.286799 | 90.30% | 0.286717 | 1,222.847 s |
+| 41 | 30 | 90.16% | 0.291090 | 90.16% | 0.291090 | 1,243.834 s |
+| 83 | 29 | 90.60% | 0.287034 | 90.52% | 0.287571 | 1,253.550 s |
+| Mean ± sample SD | | **90.45% ± 0.25 pp** | **0.288308 ± 0.002412** | **90.33% ± 0.18 pp** | **0.288459 ± 0.002318** | |
 
-Selected epochs are numbered from one. Both runs started from scratch and their retrieved best and last states passed provenance, hash, shape and optimizer checks. Each recorded peak reserved memory of 1,553,989,632 bytes. Seed 17’s first two epoch records matched the independent pilot reference exactly after dropping timing fields. Seed 83 and all predictor fits are pending. [Verified aggregate records](evidence/task14/summary.json)
+All accuracies and cross-entropy values in the table come from single-view clean validation. Selected epochs are numbered from one. All three runs started from scratch, and the 90 epoch records and six best and last checkpoints passed provenance, hash, shape and optimizer checks. Seed 17’s first two epoch records matched the independent pilot reference exactly after dropping timing fields. [Verified aggregate records](evidence/task14/summary.json)
+
+The [training and clean-validation curves](evidence/task14/mobilenetv2-learning-curves.pdf) mark the registered checkpoint selection for each seed. A private development notebook was submitted after the three selected MobileNetV2 checkpoints were verified. Its predictor diagnostics are pending.
 
 ### Queue recovery
 
 Seed-41 version 2 queued on December 5 at 19:26 Cairo time. After more than five hours, the same version still had no outputs or failure message. Kaggle's **Active Events** identified the queued entry as version 2. Its **Stop Session** action changed that entry to **Cancelled**, and the CLI returned `CANCEL_ACKNOWLEDGED` at 00:33 Cairo time on December 6. The GPU meter stood at 0.45 hours before and after cancellation. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks) · [Kaggle CLI maintainer on session IDs](https://github.com/Kaggle/kaggle-cli/pull/1170)
 
-The single authorized replacement, version 3, entered `RUNNING` after submission at 00:34 and reported `COMPLETE` at 00:56. The retrieved notebook cell and private, offline T4 input allowlist matched version 2. Seed 83 version 2 was submitted at 00:57 after seed 41 passed artifact verification. The account meter was 0.81 hours, up from the 0.10-hour Task 14 baseline. This corresponds to **42.6 of 120 approved GPU minutes**, with 29.19 account GPU-hours available.
+The single authorized replacement, version 3, entered `RUNNING` after submission at 00:34 and reported `COMPLETE` at 00:56. The retrieved notebook cell and private, offline T4 input allowlist matched version 2. Seed 83 version 2 was submitted at 00:57 after seed 41 passed artifact verification, and it reported `COMPLETE` at 01:19. After training, the account meter was 1.18 hours against the 0.10-hour Task 14 baseline, or 64.8 GPU minutes charged.
+
+## Compute and storage
+
+The three training processes took 62.00 minutes in total. The timed epoch segments processed 4,050,000 training images at an aggregate rate of 1,116 images/s and 450,000 clean-validation images at 6,746 images/s. Peak reserved VRAM was 1,553,989,632 bytes per seed, or 9.94% of the reported device capacity. The six MobileNet checkpoints total 35,351,260 bytes, and the smallest free scratch measurement was 20,928,720,896 bytes. The task used the pinned numerical profile for Python 3.13.16, PyTorch 2.11.0+cu130, NumPy 2.1.3, SciPy 1.17.1 and one-thread BLAS. [Pinned runtime and replay evidence](KAGGLE_PILOT.md)
 
 ## Verification
 
@@ -35,11 +43,10 @@ python -m pytest -q --tb=short
 
 For authorized private artifacts, use `scripts/stage_v2_full.py` to reproduce the source bundle, hash-pinned records and private notebooks. Each version was first saved with `kaggle kernels push --no-run`. Its pulled metadata was checked for privacy, disabled internet, the approved GPU and the input allowlist before the next version executed. Use the exact version in `kaggle kernels status`, `kaggle kernels logs` and `kaggle kernels output --file-pattern`. The verifier checks the retrieved best and last checkpoints, the complete epoch journal, clean-validation selection, cosine learning-rate history, optimizer recovery state and per-file digests. The Linux pilot separately exercised actual fresh-session recovery. [Pilot recovery evidence](KAGGLE_PILOT.md)
 
-The [two-seed progress figure](evidence/task14/mobilenetv2-training-progress.pdf) uses the verified aggregate epoch records and identifies the clean-validation curves. The [V2 rehearsal notes](PRESENTATION_NOTES.md) use that figure and mark the locked comparison as pending.
+The [V2 rehearsal notes](PRESENTATION_NOTES.md) use the three-seed curves and mark the locked comparison as pending.
 
 ```powershell
-python scripts/plot_v2_training.py docs/v2/evidence/task14/summary.json docs/v2/evidence/task14 --progress
-# Once the complete training and fitting evidence has been verified
 python scripts/plot_v2_training.py docs/v2/evidence/task14/summary.json docs/v2/evidence/task14
+# Once the complete fitting evidence has been verified
 python scripts/report_v2_fits.py docs/v2/evidence/task14/summary.json docs/v2/evidence/task14/predictor-candidates.csv
 ```
