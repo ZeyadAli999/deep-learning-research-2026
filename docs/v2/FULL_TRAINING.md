@@ -12,9 +12,13 @@ Kaggle's displayed meter increased from 0.10 to 0.45 hours, approximately 21.0 G
 
 The existing seed-41 version is the recovery point. Once that version completes, verify its output before submitting seed 83, then verify all three selected checkpoints before fitting predictors. The first seed used about 21.0 of the approved 120 GPU minutes. A three-seed total near 63 GPU minutes would require similar charging for the other two seeds and excludes the development session.
 
+At 00:12 Cairo time on December 6, the queue had lasted about 4 hours 46 minutes and the meter still showed 29.55 GPU-hours available. The exact submitted version was pulled and compared with the staged code cell. The cell matched byte for byte and its metadata showed a private, offline T4 notebook with the expected three training, source and wheel inputs. Kaggle has not given a cause or an ETA for this run.
+
+The CLI shows terminal status but offers no session cancellation by notebook version. The SDK's cancel request requires a session ID, which the public status response does not expose. The Kaggle notebook editor's **Active Events** is the route to attempt cancellation if needed. Keep the current submission while it is queued and use a single same-pin requeue only after the CLI confirms cancellation or a terminal failure. A missing version or empty output is insufficient evidence of cancellation. [Kaggle CLI maintainer on session IDs](https://github.com/Kaggle/kaggle-cli/pull/1170) · [Kaggle backend workflow](https://github.com/Kaggle/kaggle-cli/blob/main/tests/backend/backend_tests.py)
+
 ## Verification
 
-The synthetic regression suite passed **62 tests** on CPU, comprising 37 V1 regression tests and 25 V2 tests. The V2 tests include rejection of a foreign seed, source, recipe and purpose, synthetic restart parity, the 30-record acceptance check, and solver candidate verification. A separate synthetic artifact round trip checked all 30 verifier records and the best and last checkpoint formats, including optimizer momentum buffers. The learning-curve exporter was exercised with synthetic aggregate records in both vector formats.
+The synthetic regression suite passed **66 tests** on CPU, comprising 37 V1 regression tests and 29 V2 tests. New checks exercise the registered 450-combination matrix using generated counts, compare its paired intervals against an independent integer-count calculation, and prove that a corrupted final shard prevents the first label-file access. A separate synthetic artifact round trip checked the 30-record acceptance gate and the best and last checkpoint formats, including optimizer momentum buffers. The reporting tests reject incomplete candidate grids and prevent a partial training figure from being presented as the full study.
 
 ```powershell
 $env:PYTHONPATH = 'src'
@@ -27,3 +31,12 @@ python -m pytest -q --tb=short
 ```
 
 For authorized private artifacts, use `scripts/stage_v2_full.py` to reproduce the source bundle, hash-pinned records and private notebooks. Each version was first saved with `kaggle kernels push --no-run`. Its pulled metadata was checked for privacy, disabled internet, the approved GPU and the input allowlist before the next version executed. Use the exact version in `kaggle kernels status`, `kaggle kernels logs` and `kaggle kernels output --file-pattern`. The verifier checks the retrieved best and last checkpoints, the complete epoch journal, clean-validation selection, cosine learning-rate history, optimizer recovery state and per-file digests. The Linux pilot separately exercised actual fresh-session recovery. [Pilot recovery evidence](KAGGLE_PILOT.md)
+
+The [seed-17 progress figure](evidence/task14/mobilenetv2-training-progress.pdf) covers one of three seeds and uses the verified aggregate epoch records. Both vector exports reproduced byte for byte with Matplotlib 3.10.9. The [V2 rehearsal notes](PRESENTATION_NOTES.md) use that figure and mark the locked comparison as pending.
+
+```powershell
+python scripts/plot_v2_training.py docs/v2/evidence/task14/summary.json docs/v2/evidence/task14 --progress
+# Once the complete training and fitting evidence has been verified
+python scripts/plot_v2_training.py docs/v2/evidence/task14/summary.json docs/v2/evidence/task14
+python scripts/report_v2_fits.py docs/v2/evidence/task14/summary.json docs/v2/evidence/task14/predictor-candidates.csv
+```
