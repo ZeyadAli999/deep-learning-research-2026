@@ -25,7 +25,7 @@ You are an implementation assistant, not an author, working on the AIU AIE332 De
 
 - Use private Kaggle notebooks for timed pilot training, full training, heavy experiments and final inference. Run the three seeds sequentially on one verified GPU. Local CPU is for development and unit tests. The local RTX 3050 4 GB is reserved for lightweight smoke and sanity checks.
 - Follow the current [protocol](docs/bootcamp/FINAL_PROTOCOL.md) and [compute plan](docs/bootcamp/COMPUTE_PLAN.md). Pin the source bundle to a Git commit and verify dependencies, input permissions, accelerator access, quota, session limits, and checkpoint persistence and recovery in the actual Kaggle account. Treat platform specifications and estimated runtimes as unverified until measured for the approved runs.
-- The user reports instructor approval for the project, CIFAR-10/CIFAR-10-C and Kaggle cloud training. The source and platform data route, corrected synthetic recovery and explicit measured-pilot authorization remain separate gates. Real-data acquisition, the pilot, full training and final test evaluation follow the compute plan. Keep the review PRs in draft and main unchanged.
+- The user reports instructor approval for the project, CIFAR-10/CIFAR-10-C and Kaggle cloud training. See the [training evidence](docs/bootcamp/FULL_TRAINING.md) and [locked evaluation evidence](docs/bootcamp/LOCKED_EVALUATION.md) for the completed gates and accepted runs. Preserve the frozen results. Keep review PRs in draft and main unchanged unless the user authorizes a change.
 
 ## Engineering process
 0. Topic audit, research question, literature and proposal draft. **Do not begin training.**
@@ -35,4 +35,4 @@ You are an implementation assistant, not an author, working on the AIU AIE332 De
 4. Validate statistics, citations and manuscript.
 5. Reproducibility check, slides and author Q&A.
 
-Make changes in small reviewable commits/PRs. At every phase report changed files, actual commands and results, unverified items and decision needed. STOP after Phase 0 for human sign-off.
+Make changes in small reviewable commits and PRs. At every phase report changed files, actual commands and results, unverified items and decisions needed. The current stage is course-release review. Tagging and external submission require separate authorization.

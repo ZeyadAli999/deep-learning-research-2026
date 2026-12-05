@@ -43,6 +43,30 @@ def read_inputs(workspace):
     return evidence, epochs
 
 
+def read_aggregates(directory):
+    summary = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
+    evidence = {int(seed): run for seed, run in summary["runs"].items()}
+    if set(evidence) != set(SEEDS):
+        raise ValueError("Training summary has unexpected seeds")
+    epochs = {seed: [] for seed in SEEDS}
+    with (directory / "epochs.csv").open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            seed = int(row["seed"])
+            if seed not in epochs:
+                raise ValueError(f"Unexpected seed {seed} in epoch table")
+            epochs[seed].append({"epoch": int(row["epoch"]), **{
+                key: float(row[key]) for key, _, _ in METRICS
+            }})
+    for seed, rows in epochs.items():
+        if [row["epoch"] for row in rows] != list(range(30)):
+            raise ValueError(f"Seed {seed} epoch table is incomplete or out of order")
+        selected = max(rows, key=lambda row: row["validation_accuracy"])
+        for label, record in (("best", selected), ("final", rows[-1])):
+            if any(evidence[seed][label][key] != value for key, value in record.items()):
+                raise ValueError(f"Seed {seed} {label} row differs from summary")
+    return evidence, epochs
+
+
 def render(path, evidence, epochs):
     plt.rcParams.update({"font.size": 8, "pdf.fonttype": 42, "axes.spines.top": False,
                          "axes.spines.right": False, "axes.linewidth": .7})
@@ -98,13 +122,19 @@ def write_summary(destination, evidence, epochs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verified-dir", required=True, type=Path)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--verified-dir", type=Path, help="Private verified run records")
+    inputs.add_argument("--aggregate-dir", type=Path, help="Released epochs.csv and summary.json")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    evidence, epochs = read_inputs(args.verified_dir)
+    if args.aggregate_dir:
+        evidence, epochs = read_aggregates(args.aggregate_dir)
+    else:
+        evidence, epochs = read_inputs(args.verified_dir)
     args.output.mkdir(parents=True, exist_ok=True)
     render(args.output / "training-curves.pdf", evidence, epochs)
-    write_summary(args.output, evidence, epochs)
+    if args.verified_dir:
+        write_summary(args.output, evidence, epochs)
 
 
 if __name__ == "__main__":

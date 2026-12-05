@@ -19,12 +19,18 @@
 \usepackage{url}
 \setcounter{dbltopnumber}{1}
 \input{results-tables.tex}
+\newif\ifanonymous
+\ifdefined\AnonymousBuild\anonymoustrue\fi
 
 \begin{document}
 
 \title{Budget Transfer and Matched-Cost Allocation in Selective Test-Time Augmentation}
+\ifanonymous
+\author{\IEEEauthorblockN{Anonymous Authors}}
+\else
 \author{\IEEEauthorblockN{Zeyad Said, Rewan Mosaad, and Khaled Mohamed}
 \IEEEauthorblockA{Artificial Intelligence Science Program, Alamein International University, Egypt}}
+\fi
 \maketitle
 
 \begin{abstract}
@@ -40,7 +46,7 @@ Test-time augmentation (TTA) combines predictions from transformed views of an i
 
 We test two prespecified hypotheses at a nominal budget of three image-forward passes per input. H1 predicts that fitting an entropy cutoff on noisy held-out images reduces absolute budget deviation on unseen corruption families relative to fitting on clean versions of those same images. H2 predicts that assigning extra views to high-entropy inputs improves top-1 accuracy over uniform random assignment when both policies spend exactly the same number of passes.
 
-The study contributes three controlled comparisons and diagnostics.
+The empirical contribution is to separate threshold transfer from allocation at a fixed realized cost under a locked corruption shift. The study reports two controlled ablations and their diagnostics.
 \begin{enumerate}
 \item A paired threshold-transfer experiment varies only the calibration distribution and measures signed and absolute drift across eight held-out corruption conditions.
 \item A matched-cost allocation experiment holds the model, image order, view pool and number of augmented inputs fixed. Complementary random masks provide an exact uniform-allocation reference for additive rates.
@@ -48,7 +54,7 @@ The study contributes three controlled comparisons and diagnostics.
 \end{enumerate}
 
 \section{Related Work}
-Shanmugam et al.\ showed that the method of aggregating transformed views affects which predictions TTA helps or harms~\cite{shanmugam2021better}. We fix the aggregator and study which inputs receive extra views. Son and Kang use predictive uncertainty to decide whether an image receives TTA~\cite{son2023selective}, and AdapTTA adapts the number of passes to input difficulty~\cite{mocerino2021adaptta}. Yang's SA-TTS combines uncertainty signals to choose among inference policies under corruption~\cite{yang2026satts}. Its dynamic and fixed policies can realize different mean pass counts, as the DeiT-S/16 comparison illustrates. Mittal et al.\ learn sequential augmentation decisions with reinforcement learning~\cite{mittal2026adaptive}. Our comparisons use a fixed entropy score and isolate calibration transfer and assignment under equal realized cost. We use the corruption-benchmark framework of Hendrycks and Dietterich and the accompanying CIFAR-10-C author release~\cite{hendrycks2019robustness,hendrycks2019cifarc}.
+Shanmugam et al.\ showed that aggregation affects which predictions TTA helps or harms~\cite{shanmugam2021better}. Son and Kang use predictive uncertainty to decide whether an image receives TTA~\cite{son2023selective}, and AdapTTA adapts pass counts to input difficulty~\cite{mocerino2021adaptta}. Yang studies path redundancy and entropy-based stopping using CLIP on zero-shot CIFAR-10~\cite{yang2026limits}. Yang's SA-TTS combines uncertainty signals to select inference policies under corruption and can realize different pass counts from fixed TTA~\cite{yang2026satts}. Mittal et al.\ learn sequential augmentation decisions with reinforcement learning~\cite{mittal2026adaptive}. We use established entropy-based selection to ask how calibration transfers to unseen corruption families and whether ranking helps when random allocation spends the same realized cost. The target conditions follow the corruption benchmark and its CIFAR-10-C release~\cite{hendrycks2019robustness,hendrycks2019cifarc}.
 
 \section{Methodology}
 \subsection{Views and uncertainty}
@@ -58,10 +64,10 @@ H(x)=-\sum_{c=1}^{10} p_0(c\mid x)\log p_0(c\mid x),
 \end{equation}
 where \(0\log 0=0\). For an evaluated view set \(V_x\), the top-1 prediction maximizes the mean of \(p_v(c\mid x)\) over \(V_x\). Exact ties go to the lowest class index.
 
-\subsection{Frozen threshold transfer}
+\subsection{Calibration ablation and frozen threshold transfer}
 For each checkpoint, compute the median entropy on the clean validation images and separately on noisy copies of the same IDs. Each median averages the two middle values. An input receives four additional views when its identity entropy strictly exceeds the specified cutoff. The experiment uses both cutoffs unchanged on every target condition. For \(N\) inputs with \(K\) triggers, the mean logical cost is \(P=1+4K/N\). The signed deviation from the target is \(P-3\), and the absolute deviation is \(|P-3|\).
 
-\subsection{Allocation at exact cost}
+\subsection{Allocation ablation at exact cost}
 Divide the locked test order into chunks of 120 images. Entropy rank assigns four extra views to the 60 highest-entropy images in a chunk, using ascending original ID to break ties. The random control assigns those views to the first 60 IDs in a fixed hash order, and the complementary control assigns them to the remaining 60. The two masks are shared across seeds and conditions. Averaging their additive outcomes gives the uniform-allocation expectation because each input receives the additional views in exactly one mask and each prediction depends only on that input's views.
 
 Each of the three allocation masks spends \(120+4(60)=360\) logical passes per chunk. Fixed three has the same cost by evaluating the identity, flip and left-shift views for every image. Fixed five and identity provide references. One backbone evaluation for one image view is one pass, even in a batched call. Entropy, ranking and aggregation use the already computed identity prediction and add no backbone evaluations. The experiment computes the full five-view cache once per seed and condition and replays the policies on it.
@@ -73,6 +79,20 @@ We selected 500 validation IDs per class from the original CIFAR-10 training spl
 The target conditions are motion blur, defocus blur, JPEG compression and pixelation at severity levels 2 and 4. Before selecting the test slice, we excluded IDs from the published ciFAIR train--test duplicate list and both endpoints of within-test pairs~\cite{barz2020cifar}. We then took the first 2,400 eligible IDs in a prespecified hash order. All eight conditions use the same IDs and the same 20 chunks. This screening uses published duplicate annotations and covers the listed pairs.
 
 A data steward checked the target archive digest and confirmed that the five severity blocks preserved official label order. Each private inference job received the locked target images and the assigned seed's frozen checkpoint. After independently checking all 24 prediction and budget seals, the steward joined the official labels for a single scoring run. The release contains aggregate tables and diagnostics. Image archives, checkpoints, predictions and labels remain private.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{results/task07/paired-effects.pdf}
+\caption{Paired effects by training seed and their mean. The 95\% and Bonferroni-adjusted 97.5\% intervals apply to the mean conditional on the trained checkpoints and fixed corruption conditions.}
+\label{fig:primary}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.96\textwidth]{results/task07/policy-diagnostics.pdf}
+\caption{Realized budget drift, matched-cost accuracy gains, identity-relative flips and mean logical costs. Condition-panel error bars show sample SD across the three seeds. They are descriptive.}
+\label{fig:diagnostics}
+\end{figure*}
 
 \subsection{Training and runtime}
 We trained CIFAR ResNet-20 with option-A shortcuts~\cite{he2016deep} from scratch with seeds 17, 41 and 83. Training used cross-entropy over 30 epochs, batch size 128, SGD with momentum 0.9, and weight decay \(5\times10^{-4}\) for convolution and linear weights. The learning rate followed an epoch-indexed cosine schedule from 0.1. Augmentation used a random \(32\times32\) crop after four-pixel reflection padding and a horizontal flip with probability \(0.5\). Channel normalization used unaugmented training images only. We selected the earliest checkpoint attaining the highest clean-validation accuracy for each seed. BatchNorm parameters and running statistics were frozen for inference.
@@ -97,20 +117,6 @@ Seed & Epoch & Acc. (\%) & Clean (nats) & Noise (nats) \\
 For H1, compute the clean-minus-noise difference in absolute drift within each seed and condition, then average across the eight equally weighted conditions. For H2, compute entropy-rank minus expected-random top-1 accuracy in percentage points using the same pairing. Report the mean and sample standard deviation (SD) across the three training seeds. For the confidence intervals (CIs), resample 20 chunk indices with replacement in each of 10,000 draws (NumPy PCG64, seed 20261204). Carry conditions, policies and checkpoints together within a draw. Recompute condition-level absolute deviations from the resampled signed costs before taking their differences and averages. We report percentile 95\% CIs and Bonferroni-adjusted 97.5\% CIs for the two primary contrasts. These intervals represent chunk-sampling variation conditional on the fixed checkpoints and corruption conditions.
 
 Helpful flips change an incorrect identity prediction to a correct prediction. Harmful flips make the reverse change. Both rates use all evaluated inputs as the denominator, and their difference equals the change in accuracy. We also report errors on unselected images in quartiles of identity entropy within each seed and condition.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{results/task07/paired-effects.pdf}
-\caption{Paired effects by training seed and their mean. The 95\% and Bonferroni-adjusted 97.5\% intervals apply to the mean conditional on the trained checkpoints and fixed corruption conditions.}
-\label{fig:primary}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.96\textwidth]{results/task07/policy-diagnostics.pdf}
-\caption{Realized budget drift, matched-cost accuracy gains, identity-relative flips and mean logical costs. Condition-panel error bars show sample SD across the three seeds. They are descriptive.}
-\label{fig:diagnostics}
-\end{figure*}
 
 \section{Results and Analysis}
 \subsection{Primary contrasts}
@@ -179,10 +185,14 @@ On the locked CIFAR-10-C slice, noise calibration reduced absolute budget drift,
 \section*{Limitations}
 The evidence is limited to one architecture, three training seeds, one view pool, two source noise processes and eight synthetic target conditions. The test slice is fixed, and the published duplicate annotations can miss similar images. The paired bootstrap holds the trained models and corruption conditions fixed, so its intervals cover chunk-sampling variation only. Rank allocation uses offline chunks homogeneous in condition and guarantees their aggregate pass counts. Streaming latency, throughput and energy were outside the measurement scope.
 
+\ifanonymous\else
 \section*{Author Contributions}
-Zeyad Said contributed research conceptualization, experimental methodology, implementation oversight, and reproducibility verification. Rewan Mosaad contributed the literature review, theoretical analysis, and manuscript preparation. Khaled Mohamed contributed experimental evaluation, statistical analysis, and results visualization.
+\textbf{Zeyad Said} (Conceptualization, Methodology, Supervision, Validation) developed the research concept and experimental methodology, oversaw implementation, and verified reproducibility.
+\textbf{Rewan Mosaad} (Investigation, Formal analysis, Writing -- review \& editing) reviewed the literature, analyzed the theoretical basis, and prepared the manuscript.
+\textbf{Khaled Mohamed} (Investigation, Formal analysis, Visualization) performed experimental evaluation, statistical analysis, and results visualization.
+\fi
 
-\section*{AI-Use Disclosure}
+\section*{LLM-Use Statement}
 The team used ChatGPT for protocol and scientific review and OpenAI Codex for software and tests, experiment orchestration, numerical cross-checking, figure generation and manuscript drafting and editing. The named human authors are responsible for verifying the paper, its citations, code and results and approving the final text.
 
 \bibliographystyle{IEEEtran}
@@ -193,7 +203,7 @@ The team used ChatGPT for protocol and scientific review and OpenAI Codex for so
 \begin{itemize}
 \item \textbf{Design.} The protocol specifies both hypotheses, the four target corruptions at two severities, checkpoint selection, policy comparisons and planned analyses. The inference lock was fixed before target release and labels were joined after sealing.
 \item \textbf{Data and splits.} The training, validation and test partitions use fixed original ID rules. The archive and duplicate metadata digests, training split, steward alignment evidence and evaluation lock are recorded with the accompanying code and aggregate evidence. The CIFAR-10-C deposit declares CC BY 4.0. Processing was restricted to the documented private academic workflow.
-\item \textbf{Training and inference.} Training and inference Git source pins are \texttt{d6f2bb4} and \texttt{b70fd69}, respectively. The private runs record full provenance, artifact digests and runtime measurements. The fixed runtime used Python 3.13.16, NumPy 2.1.3, PyTorch 2.11.0+cu130, and a Tesla T4.
+\item \textbf{Training and inference.} \ifanonymous\else Training and inference Git source pins are \texttt{d6f2bb4} and \texttt{b70fd69}, respectively. \fi The private runs record full provenance, artifact digests and runtime measurements. The fixed runtime used Python 3.13.16, NumPy 2.1.3, PyTorch 2.11.0+cu130, and a Tesla T4.
 \item \textbf{Statistics.} Per-seed and condition-level counts, sample SDs, paired seed effects, and both confidence levels are preserved. The chunk counts support independent recomputation of the paired analysis.
 \item \textbf{Assumptions and scope.} The two complementary masks give the uniform random expectation for additive outcomes under per-image view aggregation. The Limitations section gives the scope for interpreting the intervals and any deployment claims. The study assesses aggregate benchmark accuracy and pass counts. It does not assess deployment impacts on people or systems.
 \item \textbf{Rendering.} The repository describes how to regenerate tables and vector figures from distribution-safe aggregate artifacts and compile the IEEEtran document. Private images, labels, correspondence and checkpoints remain in controlled storage.
