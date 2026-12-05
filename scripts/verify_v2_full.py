@@ -172,10 +172,12 @@ def aggregate(work, destination, settings, receipt, training):
             or session['notebook_wall_seconds'] < sum(durations.values())):
         raise ValueError('Invalid development runtime accounting')
     metrics = {}
-    for metric in ('validation_accuracy', 'validation_loss'):
-        values = [run['best'][metric] for run in training.values()]
-        metrics[metric] = {'mean': statistics.mean(values), 'sample_sd': statistics.stdev(values)}
-    write_json(destination, {'training': training, 'development': dev, 'selected_validation': metrics,
+    for phase in ('best', 'final'):
+        metrics[phase] = {}
+        for metric in ('train_accuracy', 'train_loss', 'validation_accuracy', 'validation_loss'):
+            values = [run[phase][metric] for run in training.values()]
+            metrics[phase][metric] = {'mean': statistics.mean(values), 'sample_sd': statistics.stdev(values)}
+    write_json(destination, {'training': training, 'development': dev, 'metrics_across_seeds': metrics,
                               'cloud_settings': settings, 'receipt': receipt,
                               'development_session': session | {'sha256': file_digest(session_path)}})
 
