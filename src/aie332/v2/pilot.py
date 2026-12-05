@@ -1,0 +1,194 @@
+"""Review-gated train-only Kaggle pilot. No test-input option is provided."""
+
+import argparse
+import hashlib
+import math
+import os
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from ..checkpoints import capture_rng, load_checkpoint, restore_rng, run_identity, write_run_artifacts
+from ..data import TrainingSplit, channel_stats, source_assignments, source_image
+from ..inference import create_view_cache
+from ..model import CifarResNet20
+from ..pilot import load_pilot_inputs
+from ..preflight import runtime, runtime_profile_sha256
+from ..provenance import digest, file_digest
+from ..study import read_json, verified, write_json
+from ..training import (TrainingConfig, augmented_image, epoch_ids, evaluate, make_optimizer,
+                        normalized, seed_run, update_group)
+from .benefit import fit_predictor
+from .design import VERSION, development_split
+from .model import CifarMobileNetV2
+
+
+def fit_mobile(images: np.ndarray, labels: np.ndarray, split: TrainingSplit, output: Path, *, seed: int,
+               source_sha: str, input_sha: str, runtime_sha: str, until: int, device: torch.device,
+               purpose: str, approval_sha: str, resume_sha: str | None = None) -> dict:
+    config = TrainingConfig()
+    if (purpose not in {'pilot', 'synthetic'} or not 1 <= until <= 2 or seed != 17
+            or (purpose == 'synthetic' and device.type != 'cpu')):
+        raise ValueError('Only the bounded seed-17 pilot and CPU synthetic fixtures are implemented here')
+    if (sorted(split.train + split.validation) != list(range(len(images))) or not split.train
+            or not split.validation or len(images) != len(labels)):
+        raise ValueError('Invalid train-only partition')
+    identity = run_identity(seed, {'version': VERSION, 'backbone': 'mobilenetv2-05', 'purpose': purpose,
+                                   **asdict(config)}, source_sha, split.sha256)
+    identity.update({'input_sha256': input_sha, 'runtime_sha256': runtime_sha, 'approval_sha256': approval_sha,
+                     'purpose': purpose})
+    sample_digest = hashlib.sha256()
+    for values in (images, labels):
+        sample_digest.update(f'{values.dtype}:{values.shape}'.encode('ascii'))
+        sample_digest.update(memoryview(np.ascontiguousarray(values)).cast('B'))
+    sample_sha = sample_digest.hexdigest()
+    last = output / 'last.ckpt'
+    if last.exists() != (resume_sha is not None):
+        raise ValueError('Use a fresh run directory or a hash-verified checkpoint')
+    seed_run(seed, device)
+    model = CifarMobileNetV2().to(device)
+    optimizer = make_optimizer(model, config)
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda e: (1 + math.cos(math.pi * e / 30)) / 2)
+    scaler = torch.amp.GradScaler(device.type, enabled=False)
+    stats = channel_stats(images, split)
+    start, history, best_acc, best_epoch, best_weights = 0, [], -1.0, None, None
+    if resume_sha is not None:
+        state = load_checkpoint(verified(last, resume_sha), identity)
+        if state['stats'] != stats or state['samples_sha256'] != sample_sha or not 0 < state['next_epoch'] < until:
+            raise ValueError('Invalid recovery normalization or epoch')
+        model.load_state_dict(state['model'])
+        optimizer.load_state_dict(state['optimizer'])
+        scheduler.load_state_dict(state['scheduler'])
+        restore_rng(state['rng'], device)
+        start, history = state['next_epoch'], state['history']
+        best_acc, best_epoch, best_weights = state['best_accuracy'], state['best_epoch'], state['best_model']
+
+    def snapshot():
+        return {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
+
+    for epoch in range(start, until):
+        if device.type == 'cuda':
+            torch.cuda.synchronize(device)
+        began = time.perf_counter()
+        model.train()
+        order = epoch_ids(split.train, seed, epoch)
+        lr = optimizer.param_groups[0]['lr']
+        loss_sum, correct = 0.0, 0
+        for offset in range(0, len(order), config.physical_batch):
+            group = order[offset:offset + config.physical_batch]
+            pixels = np.stack([augmented_image(images[i], seed, epoch, int(i)) for i in group])
+            y = torch.as_tensor(labels[group], dtype=torch.long, device=device)
+            loss, matches = update_group(model, optimizer, scaler, normalized(pixels, stats, device), y,
+                                          config.physical_batch, amp=False, count_correct=True)
+            loss_sum += loss
+            correct += matches
+        train_seconds = time.perf_counter() - began
+        acc, val_loss = evaluate(model, images, labels, split.validation, stats, device,
+                                 config.physical_batch, include_loss=True)
+        validation_seconds = time.perf_counter() - began - train_seconds
+        if acc > best_acc:
+            best_acc, best_epoch, best_weights = acc, epoch, snapshot()
+        scheduler.step()
+        history.append({'epoch': epoch, 'seed': seed, 'lr': lr, 'train_loss': loss_sum / len(order),
+                        'train_accuracy': correct / len(order), 'validation_accuracy': acc,
+                        'validation_loss': val_loss, 'order_sha256': digest(order.tolist()),
+                        'training_seconds': train_seconds, 'validation_seconds': validation_seconds})
+        state = dict(identity=identity, config=asdict(config), stats=stats, next_epoch=epoch + 1,
+                     samples_sha256=sample_sha,
+                     history=history, best_epoch=best_epoch, best_accuracy=best_acc, best_model=best_weights,
+                     model=snapshot(), optimizer=optimizer.state_dict(), scheduler=scheduler.state_dict(),
+                     rng=capture_rng(device))
+        started = time.perf_counter()
+        write_run_artifacts(output, state)
+        write_json(output / 'checkpoint-io.json', {'epoch': epoch, 'seconds': time.perf_counter() - started,
+                                                   'bytes': last.stat().st_size, 'sha256': file_digest(last)})
+    return state
+
+
+def development_views(model: torch.nn.Module, images: np.ndarray, labels: np.ndarray, split: TrainingSplit,
+                      stats: tuple, device: str) -> tuple:
+    ids = np.asarray(split.validation, dtype=np.int64)
+    shape = labels[ids]
+    partition = development_split(ids, shape)
+    assignments = source_assignments(split.validation)
+    began = time.perf_counter()
+    clean = create_view_cache(model, images[ids], ids, stats, device=device)
+    noisy_images = np.stack([source_image(images[i], int(i), assignments[i]) for i in ids])
+    noisy = create_view_cache(model, noisy_images, ids, stats, device=device)
+    return ids, clean, noisy, shape, partition, time.perf_counter() - began
+
+
+def development_bench(model: torch.nn.Module, images: np.ndarray, labels: np.ndarray, split: TrainingSplit,
+                      stats: tuple, device: str) -> dict:
+    ids, clean, noisy, shape, partition, seconds = development_views(model, images, labels, split, stats, device)
+    result = {'forward_wall_seconds': seconds, 'split_sha256': partition.sha256,
+              'forwards': clean.actual_forwards + noisy.actual_forwards, 'fits': {}}
+    for reduced in (False, True):
+        name = 'entropy_only' if reduced else 'full'
+        started = time.perf_counter()
+        try:
+            report = fit_predictor(ids, clean.probabilities, noisy.probabilities, shape,
+                                   partition, entropy_only=reduced)
+            result['fits'][name] = {'fit_seconds': time.perf_counter() - started,
+                                    'support': report.support, 'candidate_nll': report.candidate_nll,
+                                    'event_brier': report.event_brier, 'reliability': report.reliability}
+        except ValueError as exc:
+            result['fits'][name] = {'fit_seconds': time.perf_counter() - started, 'gate_failure': str(exc)}
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('approval', 'bundle', 'output', 'resnet-start'):
+        parser.add_argument(f'--{name}', required=True, type=Path)
+    parser.add_argument('--approval-sha', required=True)
+    parser.add_argument('--until', type=int, choices=(1, 2), required=True)
+    parser.add_argument('--resume-sha')
+    args = parser.parse_args()
+    approval = read_json(args.approval, args.approval_sha)
+    if (approval.get('version') != VERSION or approval.get('scope') != 'v2-kaggle-train-only-pilot'
+            or not approval.get('approval_reference') or args.until > approval.get('max_epochs', 0)
+            or os.environ.get('AIE332_SOURCE_SHA') != approval.get('source_sha')
+            or os.environ.get('CUBLAS_WORKSPACE_CONFIG') != ':4096:8'):
+        raise ValueError('Missing scoped pilot approval or pinned source environment')
+    if args.until != (2 if args.resume_sha else 1):
+        raise ValueError('Use one pilot epoch or explicitly recover into epoch two')
+    if not torch.cuda.is_available():
+        raise ValueError('A verified Kaggle GPU is required for the measured pilot')
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cuda.matmul.allow_tf32 = False
+    profile = runtime()
+    runtime_sha = runtime_profile_sha256(profile)
+    if runtime_sha != approval.get('runtime_profile_sha256'):
+        raise ValueError('Unexpected Kaggle runtime profile')
+    images, labels, split = load_pilot_inputs(args.bundle, approval['train_manifest_sha256'])
+    resnet = load_checkpoint(verified(args.resnet_start, approval['resnet_checkpoint_sha256']),
+                             approval['resnet_identity'])
+    torch.cuda.reset_peak_memory_stats()
+    started = time.perf_counter()
+    state = fit_mobile(images, labels, split, args.output, seed=17, source_sha=approval['source_sha'],
+                       input_sha=approval['train_manifest_sha256'], runtime_sha=runtime_sha,
+                       until=args.until, device=torch.device('cuda:0'), purpose='pilot',
+                       approval_sha=args.approval_sha, resume_sha=args.resume_sha)
+    mobile = CifarMobileNetV2().cuda()
+    mobile.load_state_dict(state['best_model'])
+    benchmarks = {'mobilenetv2-05': development_bench(mobile, images, labels, split, state['stats'], 'cuda:0')}
+    del mobile
+    reference = CifarResNet20().cuda()
+    reference.load_state_dict(resnet['model'])
+    benchmarks['resnet20'] = development_bench(reference, images, labels, split, state['stats'], 'cuda:0')
+    write_json(args.output / 'v2-pilot.json', {'version': VERSION, 'purpose': 'pilot only',
+               'runtime': profile, 'identity': state['identity'], 'epochs': state['history'], 'dev': benchmarks,
+               'last_sha256': file_digest(args.output / 'last.ckpt'), 'wall_seconds': time.perf_counter() - started,
+               'max_allocated_bytes': torch.cuda.max_memory_allocated(),
+               'max_reserved_bytes': torch.cuda.max_memory_reserved()})
+
+
+if __name__ == '__main__':
+    main()
