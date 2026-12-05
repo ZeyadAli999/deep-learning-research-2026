@@ -14,7 +14,9 @@ from aie332.checkpoints import load_checkpoint, run_identity
 from aie332.preflight import runtime_profile_sha256
 from aie332.provenance import digest, file_digest
 from aie332.study import verified, write_json
+from aie332.training import TrainingConfig, make_optimizer
 from aie332.v2.design import ARCHITECTURES, LAMBDAS, SEEDS, VERSION
+from aie332.v2.model import CifarMobileNetV2
 from aie332.v2.pilot import mobile_config
 from aie332.v2.workflow import frozen_predictors
 from stage_v2_full import cloud_settings
@@ -74,6 +76,21 @@ def verify_training(folder, settings, seed, approval_sha):
     if set(best['model']) != set(last['model']) or not all(
             torch.isfinite(value).all().item() for value in last['model'].values()):
         raise ValueError('Invalid final checkpoint tensors')
+    model = CifarMobileNetV2()
+    model.load_state_dict(best['model'], strict=True)
+    model.load_state_dict(last['model'], strict=True)
+    config = TrainingConfig()
+    if best['config'] != asdict(config) or last['config'] != asdict(config):
+        raise ValueError('Checkpoint training recipe differs from the approved recipe')
+    optimizer = make_optimizer(model, config)
+    optimizer.load_state_dict(last['optimizer'])
+    for group in optimizer.param_groups:
+        if group['momentum'] != config.momentum or group['lr'] != 0:
+            raise ValueError('Recovery optimizer differs from the approved end-of-run schedule')
+        for param in group['params']:
+            buf = optimizer.state[param].get('momentum_buffer')
+            if buf is None or buf.shape != param.shape or not torch.isfinite(buf).all().item():
+                raise ValueError('Invalid recovery momentum buffer')
     return run | {'epochs': rows, 'checkpoint_io': check_io,
                   'artifact_bytes': {name: path.stat().st_size for name, path in files.items()}}
 
