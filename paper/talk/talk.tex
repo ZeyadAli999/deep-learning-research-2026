@@ -1,0 +1,326 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\input{results.tex}
+\input{notes.tex}
+\definecolor{ink}{HTML}{13243A}
+\definecolor{muted}{HTML}{41556D}
+\definecolor{teal}{HTML}{00665F}
+\definecolor{orange}{HTML}{A74418}
+\definecolor{mist}{HTML}{E8F3F1}
+\definecolor{pale}{HTML}{ECF0F5}
+\definecolor{paperwhite}{HTML}{F8FAFB}
+\setbeamercolor{normal text}{fg=ink,bg=paperwhite}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{normal text}{size=\normalsize}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{teal}\raise.25ex\hbox{\scriptsize\textbullet}}
+\setbeamertemplate{footline}{\hspace*{8mm}\color{muted}\scriptsize AIE332 Deep Learning\hfill\insertframenumber\hspace*{8mm}\vspace{2mm}}
+\setbeamertemplate{frametitle}{\vspace{4mm}\insertframetitle\par\vskip2mm}
+\ifdefined\PresenterBuild\setbeameroption{show notes}\fi
+\hypersetup{pdftitle={Selectivity under a fixed inference budget},pdfauthor={Zeyad Said, Rewan Mosaad, Khaled Mohamed}}
+\newcommand{\src}[1]{\par\vfill\textcolor{muted}{\scriptsize #1}}
+\newcommand{\key}[1]{\textcolor{teal}{\textbf{#1}}}
+\newcommand{\eyebrow}[1]{\textcolor{teal}{\small\bfseries #1}\par\vspace{2mm}}
+\newcommand{\phase}[2]{\textbf{#1}\par\smallskip #2}
+\tikzset{stage/.style={fill=pale,rounded corners=2pt,minimum height=12mm,align=center,inner sep=5pt,font=\small}, keep/.style={stage,fill=mist,text=teal}, flow/.style={-{Stealth[length=2mm]},thick,draw=muted}}
+\begin{document}
+
+\begin{frame}[plain]
+\eyebrow{AIE332 Deep Learning Research}
+{\LARGE\bfseries Budget Transfer and Matched-Cost\\[1mm] Allocation in Selective Test-Time Augmentation\par}
+\vspace{5mm}
+{\large\textcolor{teal}{When does spending extra passes on uncertain images help?}\par}
+\vspace{8mm}
+{\normalsize Zeyad Said \quad Rewan Mosaad \quad Khaled Mohamed\par}
+\smallskip
+{\small\textcolor{muted}{Artificial Intelligence Science Program, Alamein International University, Egypt}}
+\note{\OpeningNotes}
+\end{frame}
+
+\begin{frame}[t]{Extra views can change a prediction in either direction}
+\vspace{1mm}
+\begin{center}
+\begin{tikzpicture}
+\node[stage,minimum width=22mm] (x) {Input image};
+\node[stage,minimum width=31mm,right=7mm of x] (p) {Identity pass\\Class probabilities};
+\node[stage,minimum width=25mm,right=7mm of p] (h) {Entropy\\Selection rule};
+\node[keep,minimum width=34mm,right=7mm of h] (a) {Keep identity or\\average extra views};
+\draw[flow] (x)--(p);
+\draw[flow] (p)--(h);
+\draw[flow] (h)--(a);
+\end{tikzpicture}
+\end{center}
+\vspace{7mm}
+\begin{columns}[T,onlytextwidth]
+\column{.46\textwidth}
+\phase{Helpful flip}{An incorrect identity prediction becomes correct.}
+\column{.46\textwidth}
+\phase{Harmful flip}{A correct identity prediction becomes incorrect.}
+\end{columns}
+\src{Shanmugam et al., ICCV 2021. Son and Kang, Information Sciences 2023.}
+\note{\ViewsNotes}
+\end{frame}
+
+\begin{frame}[t]{Two ablations separate spending from selection}
+\vspace{5mm}
+\begin{columns}[T,onlytextwidth]
+\column{.46\textwidth}
+\eyebrow{H1 \quad Frozen threshold transfer}
+Does fitting on noisy validation images reduce \textbf{absolute budget drift} on unseen corruption families?
+\vspace{6mm}
+
+\small Clean or noisy calibration\par
+Same checkpoints, view pool and test conditions
+\column{.46\textwidth}
+\eyebrow{H2 \quad Allocation at exact cost}
+Does entropy ranking improve \textbf{top-1 accuracy} over random allocation at the same cost?
+\vspace{6mm}
+
+\small Entropy rank or random assignment\par
+Same recipient count and extra views
+\end{columns}
+\src{Prespecified study protocol and accepted manuscript, Methodology.}
+\note{\QuestionsNotes}
+\end{frame}
+
+\begin{frame}[t]{Prior work already uses uncertainty to select views}
+\vspace{2mm}
+\begin{tabular}{@{}p{40mm}p{98mm}@{}}
+\textbf{Son and Kang} & \raggedright Use predictive uncertainty to decide when to apply TTA.\tabularnewline[4mm]
+\textbf{Yang (CLIP)} & \raggedright Studies CLIP paths and entropy stopping on zero-shot CIFAR-10.\tabularnewline[4mm]
+\textbf{Yang (SA-TTS)} & \raggedright Selects inference policies under corruption. Realized pass counts can differ.\tabularnewline
+\end{tabular}
+\vspace{5mm}
+
+\key{Our contribution} \quad Measure calibration transfer and isolate assignment at equal realized cost on a locked corruption benchmark.
+\src{Son and Kang, 2023. Yang, CVPR Workshops 2026, both papers.}
+\note{\PriorNotes}
+\end{frame}
+
+\begin{frame}[t]{Validation and locked test data served different roles}
+\vspace{1mm}
+\begin{center}
+\begin{tikzpicture}[stage/.append style={minimum height=11mm}]
+\node[stage,minimum width=37mm] (train) {45,000 training images};
+\node[stage,minimum width=38mm,below=4mm of train] (val) {5,000 held-out images};
+\node[keep,minimum width=52mm,right=14mm of train] (fit) {Fit ResNet-20 from scratch};
+\node[keep,minimum width=52mm,right=14mm of val] (cal) {Select checkpoint\\Fit clean and noisy cutoffs};
+\draw[flow] (train)--(fit);
+\draw[flow] (val)--(cal);
+\end{tikzpicture}
+\end{center}
+\vspace{2mm}
+\textbf{Locked CIFAR-10-C slice}\quad 2,400 duplicate-screened IDs reused across all eight conditions.
+
+\smallskip
+\small Motion blur, defocus blur, JPEG compression and pixelation at severities 2 and 4.
+\src{CIFAR-10 and CIFAR-10-C author releases. ciFAIR duplicate metadata.}
+\note{\SplitNotes}
+\end{frame}
+
+\begin{frame}[t]{The trigger rate can shift under a frozen median}
+\vspace{3mm}
+\begin{columns}[T,onlytextwidth]
+\column{.52\textwidth}
+\phase{Identity entropy}{\[H(x)=-\sum_{c=1}^{10}p_c(x)\log p_c(x)\]}
+\small If \(H(x)>\tau\), add four views. Average probabilities across the selected views.
+\column{.43\textwidth}
+\phase{Cost on a new condition}{\[P=1+4K/N\]}
+\small \(K\) of \(N\) images trigger.\par
+Signed drift \(P-3\). Absolute drift \(\lvert P-3\rvert\).
+\end{columns}
+\vspace{3mm}
+\key{Calibration ablation} \quad Change only the cutoff fitted on the clean or noisy validation set.
+\src{Accepted manuscript, Methodology. Noisy inputs use Gaussian or shot noise.}
+\note{\CalNotes}
+\end{frame}
+
+\begin{frame}[t]{Ranking and random allocation each spend 360 passes}
+\vspace{3mm}
+\begin{center}
+\begin{tikzpicture}
+\node[stage,minimum width=36mm,minimum height=16mm] (i) {120 inputs\\1 identity pass each};
+\node[keep,minimum width=41mm,minimum height=16mm,right=8mm of i] (e) {60 selected inputs\\4 extra passes each};
+\node[stage,minimum width=35mm,minimum height=16mm,right=8mm of e] (total) {360 passes\\3 per input on average};
+\draw[flow] (i)--(e);
+\draw[flow] (e)--(total);
+\end{tikzpicture}
+\end{center}
+\vspace{2mm}
+\begin{columns}[T,onlytextwidth]
+\column{.46\textwidth}
+\phase{Rank vs. random}{Same 60 slots and view pool. Complementary random masks give the expected additive result.}
+\column{.46\textwidth}
+\phase{Fixed three}{Identity, flip and left shift for every input. Same cost, different view distribution.}
+\end{columns}
+\src{Prespecified offline 120-image chunks. Identity and fixed-five are reference policies.}
+\note{\MatchNotes}
+\end{frame}
+
+\begin{frame}[t]{The steward joined labels after verifying all 24 seals}
+\vspace{4mm}
+\begin{center}
+\begin{tikzpicture}
+\node[stage,minimum width=34mm] (lock) {Pin IDs, checkpoints\\and frozen cutoffs};
+\node[stage,minimum width=32mm,right=4mm of lock] (infer) {Label-free inference\\Seal predictions};
+\node[stage,minimum width=34mm,right=4mm of infer] (check) {Verify prediction\\and budget seals};
+\node[keep,minimum width=27mm,right=4mm of check] (score) {Join labels\\Score once};
+\draw[flow] (lock)--(infer);
+\draw[flow] (infer)--(check);
+\draw[flow] (check)--(score);
+\end{tikzpicture}
+\end{center}
+\vspace{5mm}
+{\Large\bfseries\textcolor{teal}{288,000}} actual cache forwards\par
+\smallskip
+\small 3 seeds $\times$ 8 conditions $\times$ 2,400 inputs $\times$ 5 views. Policy budgets count only the views each policy uses.
+\src{TASK 06 training evidence and TASK 07 locked evaluation evidence.}
+\note{\SealNotes}
+\end{frame}
+
+\begin{frame}[t]{Noise calibration reduced drift and still underspent}
+\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\column{.66\textwidth}
+\small\textbf{Mean signed drift (passes/image)}\par\smallskip
+\begin{tikzpicture}[x=8.5mm,y=9.1mm,font=\scriptsize]
+\draw[gray!28] (-.3,1) -- (7.35,1);
+\draw[gray!28] (-.3,-1) -- (7.35,-1);
+\draw[muted,dashed] (-.3,0) -- (7.35,0);
+\foreach \y/\lab in {-1/{-1},0/0,1/{+1}} {\node[anchor=east,text=muted] at (-.4,\y) {\lab};}
+\foreach \i/\cl/\no in \DriftPoints {
+  \fill[muted] (\i,\cl) circle[radius=1.65pt];
+  \node[fill=orange,inner sep=0pt,minimum size=3.3pt] at (\i,\no) {};
+}
+\foreach \i/\lab in {0/M2,1/M4,3/D4,4/J2,5/J4,7/P4} {\node at (\i,-1.65) {\lab};}
+\node[text=orange,font=\scriptsize\bfseries] at (2,-1.65) {D2};
+\node[text=orange,font=\scriptsize\bfseries] at (6,-1.65) {P2};
+\fill[muted] (-.24,1.9) circle[radius=1.65pt];\node[anchor=west,text=muted] at (-.07,1.9) {Clean cutoff};
+\node[fill=orange,inner sep=0pt,minimum size=3.3pt] at (2.67,1.9) {};\node[anchor=west,text=orange] at (2.79,1.9) {Noisy cutoff};
+\node[anchor=west,text=muted] at (-.4,-2.02) {M motion \quad D defocus \quad J JPEG \quad P pixelation};
+\end{tikzpicture}
+\column{.31\textwidth}
+\eyebrow{H1 \quad Absolute drift}
+{\Large\bfseries\textcolor{teal}{\DriftMean}} passes/image less\par
+\smallskip
+\small Adj. 97.5\% CI\\{}[\DriftLow, \DriftHigh]
+\vspace{4mm}
+
+\small \PassClean{} clean and \PassNoise{} noisy mean passes/image. Target 3.
+\end{columns}
+\src{Locked CIFAR-10-C slice. Defocus 2 and pixelation 2 had worse absolute drift.}
+\note{\DriftNotes}
+\end{frame}
+
+\begin{frame}[t]{Entropy ranking beat random at the same cost}
+\vspace{2mm}
+\begin{columns}[T,onlytextwidth]
+\column{.68\textwidth}
+\small\textbf{Corrupted-test top-1 accuracy (\%)}\par\medskip
+\begin{tikzpicture}[x=36mm,y=8.6mm,font=\scriptsize]
+\foreach \x/\label in {0/71.0,.5/71.5,1/72.0,1.5/72.5}{
+  \draw[gray!30] (\x,.14)--(\x,3.26);
+  \node[text=muted] at (\x,-.1) {\label};
+}
+\foreach \y/\x/\lab/\c in {3/\AccFixed/{Fixed three}/muted,2/\AccRank/{Entropy rank}/teal,1/\AccRandom/{Expected random}/muted}{
+  \node[anchor=east] at (-.06,\y) {\lab};
+  \fill[\c] ({\x-71},\y) circle[radius=2.1pt];
+  \node[anchor=west,text=\c] at ({\x-70.96},\y) {\x\%};
+}
+\end{tikzpicture}
+\column{.29\textwidth}
+\eyebrow{H2 \quad Rank minus random}
+{\Large\bfseries\textcolor{teal}{+\GainMean}} pp\par
+\smallskip
+\small Adj. 97.5\% CI\\{}[\GainLow, \GainHigh]
+\vspace{4mm}
+
+\small Fixed three led descriptively.
+\end{columns}
+\src{Locked CIFAR-10-C slice. Exactly 3 logical passes/image for all three policies.}
+\note{\RankNotes}
+\end{frame}
+
+\begin{frame}[t]{Ranking produced more helpful and harmful flips}
+\vspace{2mm}
+\begin{columns}[T,onlytextwidth]
+\column{.62\textwidth}
+\small\textbf{Prediction changes versus identity (\% of all evaluated inputs)}
+\vspace{2mm}
+
+\begin{tikzpicture}[x=17mm,y=6.8mm,font=\scriptsize]
+\foreach \x in {0,1,2,3}{
+ \draw[gray!26] (\x,.25)--(\x,4.19);
+ \node[text=muted] at (\x,0) {\x\%};
+}
+\foreach \y/\v/\c in {3.6/\HelpRank/teal,2.9/\HarmRank/orange,1.6/\HelpRandom/teal,.9/\HarmRandom/orange}{
+ \fill[\c] (0,\y-.23) rectangle (\v,\y+.23);
+ \node[anchor=west,text=\c] at (\v,\y) {\v};
+}
+\node[anchor=east] at (-.10,3.25) {Entropy rank};
+\node[anchor=east] at (-.10,1.25) {Expected random};
+\node[text=teal,anchor=west] at (0,4.45) {Helpful};
+\node[text=orange,anchor=west] at (1.28,4.45) {Harmful};
+\end{tikzpicture}
+\column{.34\textwidth}
+\phase{Net change}{Helpful minus harmful equals the accuracy change from identity.}
+\vspace{3mm}
+
+\small The paired bootstrap held models and corruption conditions fixed.
+\end{columns}
+\src{TASK 07 policy aggregates. Bars are descriptive means.}
+\note{\FlipsNotes}
+\end{frame}
+
+\begin{frame}[t]{What the two experiments establish}
+\vspace{6mm}
+\phase{Frozen calibration can miss its budget}{The noise cutoff reduced average absolute drift. Its mean cost stayed below target, and two conditions moved farther away.}
+\vspace{5mm}
+
+\phase{Entropy can help decide who gets extra views}{Rank beat random at exact cost. Fixed three had the highest descriptive accuracy among the compared policies.}
+\vspace{5mm}
+
+\small\textcolor{muted}{Scope: one backbone, one view pool, three seeds and eight conditions. Offline allocation was tested. Deployment latency and energy were outside the measurements.}
+\note{\CloseNotes}
+\end{frame}
+
+\section*{Backup slides}
+\begin{frame}[t]{Backup: paired effects and uncertainty}
+\centering
+\includegraphics[width=.94\textwidth,height=51mm,keepaspectratio]{../results/task07/paired-effects.pdf}
+\src{TASK 07 paired effects. Intervals are conditional on the frozen models and conditions.}
+\note{\PairedBackup}
+\end{frame}
+
+\begin{frame}[t]{Backup: condition and policy diagnostics}
+\centering
+\includegraphics[width=.91\textwidth,height=58mm,keepaspectratio]{../results/task07/policy-diagnostics.pdf}
+\src{TASK 07 condition panels show descriptive sample SD across three seeds.}
+\note{\DiagBackup}
+\end{frame}
+
+\begin{frame}[t]{Backup: training and checkpoint selection}
+\centering
+\includegraphics[width=.91\textwidth,height=57mm,keepaspectratio]{../results/task06/training-curves.pdf}
+\src{TASK 06. Circles mark validation-selected checkpoints. The horizontal axis uses one-based epochs.}
+\note{\TrainingBackup}
+\end{frame}
+
+\begin{frame}[t]{Backup: claims and their sources}
+\footnotesize
+\begin{itemize}
+\item Shanmugam et al., \emph{Better Aggregation in Test-Time Augmentation}, ICCV 2021.
+\item Son and Kang, \emph{Efficient Improvement of Classification Accuracy via Selective Test-Time Augmentation}, Information Sciences, 2023.
+\item Yang, \emph{Understanding the Limits of Vision Test-Time Scaling} and \emph{SA-TTS}, CVPR Workshops 2026.
+\item He et al., \emph{Deep Residual Learning for Image Recognition}, CVPR 2016.
+\item Krizhevsky, \emph{Learning Multiple Layers of Features from Tiny Images}, 2009.
+\item Hendrycks and Dietterich, ICLR 2019, and Hendrycks's CIFAR-10-C deposit, Zenodo DOI 10.5281/zenodo.2535967.
+\item Barz and Denzler, \emph{Do We Train on Test Data? Purging CIFAR of Near-Duplicates}, 2020.
+\end{itemize}
+\src{Complete verified bibliography and evidence links are in the accepted course paper.}
+\note{\SourcesBackup}
+\end{frame}
+\end{document}

@@ -1,0 +1,72 @@
+% Notes are included on separate pages by presenter.tex.
+\newcommand{\slot}[2]{\textbf{#1 \hfill #2}\par\medskip}
+\newcommand{\OpeningNotes}{%
+\slot{Rewan Mosaad}{0:00--0:35}
+Imagine a vision classifier with a budget of three predictions per image. It could use three on every image, or save extra views for images it finds uncertain. We studied these choices on corrupted CIFAR-10 images. Our two questions concern what happens to spending when the input distribution changes, and who should get extra views when total spending is fixed. I will introduce the comparisons. Zeyad will walk through the locked design, and Khaled will explain the results.\par
+\medskip\textit{Source: accepted paper, Abstract and Introduction.}}
+
+\newcommand{\ViewsNotes}{%
+\slot{Rewan Mosaad}{0:35--1:30}
+Point at the identity pass. Every image receives this unmodified view, and the resulting probabilities give a measure of uncertainty. A selective policy can then keep the first prediction or run transformed copies of that same image. With extra views we average the class probabilities before taking the largest. Think of a small shift or horizontal flip changing the evidence that the classifier uses. This can fix an error or introduce one. Confidence in the first view alone does not tell us which of those events will occur. We therefore count both directions of change against the same identity baseline.\par
+\medskip\textit{Source: accepted paper, Related Work and Methodology.}}
+
+\newcommand{\QuestionsNotes}{%
+\slot{Rewan Mosaad}{1:30--2:25}
+Read the two questions separately. H1 is about the amount of computation. If we change the validation images used to fit a threshold, does the resulting frozen rule land closer to three passes per input on unfamiliar corruptions? The metric is distance from the budget, independent of direction. H2 is about the recipients of extra compute. We force both policies to augment exactly half of each chunk with the same extra views. The rank arm uses uncertainty and the random arm ignores it. That makes any accuracy difference interpretable as evidence about assignment in this setup. Pause briefly before moving to the literature.\par
+\medskip\textit{Source: FINAL PROTOCOL and accepted paper, Introduction.}}
+
+\newcommand{\PriorNotes}{%
+\slot{Rewan Mosaad}{2:25--3:30}
+Selective augmentation is established. Son and Kang use prediction uncertainty to decide when augmentation is worthwhile. Yang's path-redundancy study asks how additional CLIP paths and entropy-based stopping behave on zero-shot CIFAR-10. In Yang's separate SA-TTS paper, the DeiT-S/16 comparison on CIFAR-100-C reports 7.45 average passes for SA-TTS and 4.00 for fixed TTA without an accuracy improvement. Our comparisons use an existing entropy signal and ask two narrower questions under corruption. We vary the calibration distribution with the cutoff rule fixed, then vary recipients with realized cost and the extra views fixed. This is a controlled empirical contribution.\par
+\medskip\textbf{Handoff.} Zeyad will explain how we kept those comparisons fixed before evaluating a single test prediction.\par
+\medskip\textit{Sources: Son and Kang 2023. Yang 2026, Path Redundancy, and SA-TTS Table 2.}}
+
+\newcommand{\SplitNotes}{%
+\slot{Zeyad Said}{3:30--4:30}
+We started with the official CIFAR-10 training partition. Fixed hash ordering selected 500 validation IDs per class. Only the other 45,000 images supplied gradient updates and channel normalization. We trained three CIFAR ResNet-20 models independently, with seeds 17, 41 and 83, for 30 epochs on a Tesla T4. We chose the earliest epoch with maximum clean-validation accuracy for each seed. The same held-out IDs had clean and deterministically corrupted versions for calibration. For final evaluation we used 2,400 prespecified IDs after screening the published duplicate annotations. Keeping those IDs identical across all eight conditions lets us pair the comparisons. The screening covers the listed pairs and similar images may remain.\par
+\medskip\textit{Sources: TASK 06. FINAL PROTOCOL, dataset split and validation.}}
+
+\newcommand{\CalNotes}{%
+\slot{Zeyad Said}{4:30--5:20}
+The first view gives ten probabilities. Entropy is near zero for a concentrated distribution and is higher when probability spreads across classes. For each frozen model, we took one median entropy on clean validation images and another median from noisy copies of those same IDs. Each fitting set triggered exactly half its images. On a new condition, the fraction above the frozen median can change. Point to the cost equation. The one identity pass is always counted. Each trigger adds four, so a new trigger rate of thirty percent would cost 2.2 passes per image. That is an illustration of the formula. The measured results come later.\par
+\medskip\textit{Source: accepted paper, Frozen Threshold Transfer.}}
+
+\newcommand{\MatchNotes}{%
+\slot{Zeyad Said}{5:20--6:30}
+Here we control the number of recipients directly. In each 120-image offline chunk, the rank policy gives extra views to the 60 highest-entropy inputs. We break entropy ties by original ID. The random arm takes 60 from a fixed hash order. Its complement takes the other 60. Every input therefore appears once with the extra views and once with identity alone across the two masks. For any additive rate, averaging the masks equals the expectation under uniform half-allocation. Point across the diagram. We pay 120 identity passes plus 240 extra passes, or 360 total. Fixed three also spends 360, but runs two extra views on all inputs. That is a practical comparator. The controlled H2 contrast remains entropy versus random.\par
+\medskip\textit{Source: accepted paper, Allocation Ablation at Exact Cost.}}
+
+\newcommand{\SealNotes}{%
+\slot{Zeyad Said}{6:30--7:30}
+Before evaluation the lock bound the image order, source, checkpoints, cutoffs and input digests. The private inference sessions received image data and no labels. The steward verified all three-by-eight prediction and budget seals before joining labels and scoring once. The experiment computed one shared five-view cache per seed and condition. Counting every image-view pair gives 288,000 actual model forwards. Replaying a policy uses only its prescribed views, so the matched cost is still three logical passes per image. Sorting and aggregation add no backbone calls, but they would add operations in a deployed system. The measured cache runtime cannot tell us a policy's end-to-end latency.\par
+\medskip\textbf{Handoff.} Khaled will show what happened to spending and accuracy.\par
+\medskip\textit{Source: TASK 07 locked evaluation, release, seals and execution.}}
+
+\newcommand{\DriftNotes}{%
+\slot{Khaled Mohamed}{7:30--8:45}
+Start at the dashed zero line. Each condition has a clean and a noisy cutoff. Values above zero exceed the target of three passes per image. Values below zero underspend. Clean calibration averaged 4.165 passes and noisy calibration averaged 2.220. The absolute distance from the target fell by about 0.384 passes per image on average. The adjusted 97.5 percent interval is about 0.295 to 0.485, so the paired contrast supports H1 for these models and conditions. Now point to D2 and P2. In those two conditions the noisy square is farther from zero than the clean circle. Defocus at severity two is especially clear. The noisy calibration changes the trigger rate in a useful direction on average, but it cannot enforce the budget. Give the audience a moment to compare the two marked conditions.\par
+\medskip\textit{Source: TASK 07 condition-summary.csv and paired-effects.csv.}}
+
+\newcommand{\RankNotes}{%
+\slot{Khaled Mohamed}{8:45--10:00}
+Here each dot uses exactly three logical passes per image. The horizontal axis is the corrupted-test accuracy range around seventy-two percent. Expected random achieved 71.420 percent and rank 72.059 percent. The mean paired gain was 0.6389 percentage points, with an adjusted interval of about 0.550 to 0.729. All three trained seeds showed a positive rank-minus-random effect. Now look at the top dot. Fixed three achieved 72.264 percent, so it was descriptively stronger than rank at this cost. We did not prespecify a primary significance test for that comparison. Fixed three distributes two extra views to every input, whereas rank allocates four extra views to half. We can isolate the effect of recipient selection only where view allocation is otherwise identical.\par
+\medskip\textit{Source: TASK 07 policy-macro.csv and paired-effects.csv.}}
+
+\newcommand{\FlipsNotes}{%
+\slot{Khaled Mohamed}{10:00--11:00}
+The bars use all evaluated inputs as the denominator. Rank corrected 2.920 percent and harmed 1.639 percent relative to the identity prediction. Expected random changed predictions in both directions less often. The increase in helpful flips outweighed the increase in harmful flips. That difference explains the accuracy comparison. For uncertainty, we resampled the same 20 chunk positions across policies, conditions and seeds in each draw. This preserves dependence across the shared image IDs. We used 10,000 draws and adjusted the two primary intervals with Bonferroni. They describe variation across chunks under the frozen design. The sample standard deviations across seeds are reported separately.\par
+\medskip\textit{Source: TASK 07 policy aggregates and prespecified bootstrap.}}
+
+\newcommand{\CloseNotes}{%
+\slot{Khaled Mohamed}{11:00--12:00}
+The takeaways answer different questions. With a transferred median, noisy validation lowered average absolute drift and still left the system below budget. With exactly matched spend, entropy helped decide who received extra views compared with random assignment. The strongest descriptive fixed-cost accuracy came from fixed three. These findings apply to the frozen ResNet-20 checkpoints, chosen view pool and corruption slice. Our rank policy waits for an offline chunk, and the experiment did not time a streaming policy or measure energy. A fair follow-up would test whether the result travels to other models or other settings while preserving equal realized cost. Thank the audience, then leave this slide up for directed questions.\par
+\medskip\textit{Source: accepted paper, Discussion, Conclusion and Limitations.}}
+
+\newcommand{\PairedBackup}{\slot{Khaled Mohamed}{Directed Q\&A}
+The dots are seed contrasts. The intervals belong to the mean under paired chunk resampling, conditional on all three checkpoints and eight conditions. Sample SD describes between-seed spread. H1 SD 0.2163 passes/image. H2 SD 0.0762 pp.}
+\newcommand{\DiagBackup}{\slot{Khaled Mohamed}{Directed Q\&A}
+Distinguish signed drift above or below target from absolute drift. Condition error bars show between-seed sample SD. The entropy-rank gain over expected random ranged 0.361--0.875 pp by condition. None of the quartile-four inputs remained unselected.}
+\newcommand{\TrainingBackup}{\slot{Zeyad Said}{Directed Q\&A}
+The selected epochs were 29, 30 and 30 for seeds 17, 41 and 83. Mean selected clean-validation accuracy was 90.62 percent. The curve does not report corrupted-test accuracy. All three jobs used the locked FP32 training recipe.}
+\newcommand{\SourcesBackup}{\slot{Rewan Mosaad}{Directed Q\&A}
+Use the accepted paper to locate the full references, figures and provenance. Explain which contributions and experimental choices the team can substantiate. For sensitive evidence, refer to the aggregate release.}
