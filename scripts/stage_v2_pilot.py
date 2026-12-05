@@ -50,7 +50,7 @@ def stage_source(args, config):
 
 def notebook_cell(args, config, hashes):
     return f'''from pathlib import Path
-import hashlib, os, shutil, subprocess, sys, tempfile, zipfile
+import hashlib, json, os, shutil, subprocess, sys, tempfile, zipfile
 
 mount = Path('/kaggle/input')
 def verified(name, sha):
@@ -70,6 +70,10 @@ runtime_sha = {args.runtime_sha!r}
 resume_sha = {args.resume_sha!r}
 if mode == 'resume':
     shutil.copyfile(verified('last.ckpt', resume_sha), output / 'last.ckpt')
+    restored = hashlib.sha256((output / 'last.ckpt').read_bytes()).hexdigest()
+    if restored != resume_sha:
+        raise ValueError('Copied recovery state differs from its pinned hash')
+    (output / 'recovery-input.json').write_text(json.dumps({{'restored_checkpoint_sha256': restored}}))
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     files = {hashes['code']!r}
