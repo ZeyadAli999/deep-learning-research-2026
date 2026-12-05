@@ -1,5 +1,7 @@
 # Kaggle compute and storage estimate
 
+The following figures are the pre-pilot assumptions. Use the [measured TASK 13 forecast](KAGGLE_PILOT.md#revised-full-study-forecast) for full-stage planning.
+
 All backbone training, timed GPU pilots, and target cache generation run sequentially in private Kaggle sessions. Reuse authorized inputs and the measured V1 workflow for checkpoints and retrieval. Local CPU is for synthetic fixtures, protocol verification and scoring of approved sealed outputs. No runtime, quota, accelerator, or session entitlement is asserted for V2 until checked in the actual account.
 
 ## Workload and app-wall planning

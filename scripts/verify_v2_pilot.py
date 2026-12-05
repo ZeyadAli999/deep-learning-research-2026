@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from statistics import median
 
+import torch
+
 from aie332.checkpoints import load_checkpoint
 from aie332.provenance import file_digest
 from aie332.study import write_json
@@ -26,6 +28,14 @@ def read_stage(directory: Path, mode: str) -> tuple[dict, dict]:
         raise ValueError('Inconsistent selected checkpoint')
     if report['epochs'] != state['history'] or report['identity']['purpose'] != 'pilot':
         raise ValueError('Pilot history or purpose mismatch')
+    torch.testing.assert_close(best['model'], state['best_model'], atol=0, rtol=0)
+    durable_history = [json.loads(line) for line in (directory / 'epochs.jsonl').read_text(encoding='utf-8').splitlines()]
+    if durable_history != state['history']:
+        raise ValueError('Saved epoch log differs from the checkpoint')
+    report['checkpoint_io'] = json.loads((directory / 'checkpoint-io.json').read_bytes())
+    if (report['checkpoint_io']['sha256'] != report['last_sha256']
+            or report['checkpoint_io']['bytes'] != (directory / 'last.ckpt').stat().st_size):
+        raise ValueError('Checkpoint storage receipt differs from the retrieved artifact')
     return report, state
 
 
