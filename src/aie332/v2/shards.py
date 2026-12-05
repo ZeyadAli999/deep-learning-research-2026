@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 from ..inference import create_view_cache
 from ..provenance import atomic_write, canonical_json, digest, file_digest
 from .benefit import Predictor, probabilities
-from .design import ARCHITECTURES, CHUNK, CONDITIONS, SEEDS, VERSION, V2_IDS_SHA, integer_vector
+from .design import ARCHITECTURES, CHUNK, CONDITIONS, SEEDS, TEST_SIZE, VERSION, V2_IDS_SHA, integer_vector
 from .policies import Replay, policy_keys, replay_chunk
 
 
@@ -64,7 +64,8 @@ def replay_arrays(rows: list[Replay]) -> dict[str, NDArray]:
 
 def checked_ids(spec: ShardSpec, ids: NDArray) -> NDArray:
     ids = integer_vector(ids, upper=10000)
-    if ids.size % CHUNK or digest(ids.tolist()) != spec.ids_sha256:
+    if (ids.size % CHUNK or (spec.ids_sha256 == V2_IDS_SHA and ids.size != TEST_SIZE)
+            or digest(ids.tolist()) != spec.ids_sha256):
         raise ValueError('Shard ID order mismatch')
     return ids
 

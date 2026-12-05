@@ -11,7 +11,7 @@ import scipy
 import torch
 from threadpoolctl import threadpool_info, threadpool_limits
 
-from ..preflight import ATOL, RTOL
+from ..preflight import ATOL, RTOL, runtime, runtime_profile_sha256
 from ..provenance import digest, file_digest
 from .benefit import Predictor, Scaler
 from .design import SCIPY_VERSION
@@ -32,6 +32,17 @@ def numerical_profile(hardware: dict) -> dict:
             raise ValueError('Numerical runtime is not single-threaded')
     return hardware | {'scipy': scipy.__version__, 'thread_env': {name: os.environ[name] for name in THREAD_ENV},
                        'libraries': sorted(libraries, key=lambda lib: str(sorted(lib.items())))}
+
+
+def qualify_cuda(approval: dict, workspace: Path) -> tuple[dict, str, dict]:
+    profile = numerical_profile(runtime())
+    fingerprint = runtime_profile_sha256(profile)
+    if fingerprint != approval.get('runtime_profile_sha256'):
+        raise ValueError(f'Unexpected full numerical runtime: {fingerprint}')
+    replay = shard_bench(workspace)
+    if replay['array_digest'] != approval.get('replay_array_sha256'):
+        raise ValueError('Runtime does not reproduce the pinned Linux numerical replay')
+    return profile, fingerprint, replay
 
 
 def compare_recovery(resumed: dict, reference: dict) -> dict:

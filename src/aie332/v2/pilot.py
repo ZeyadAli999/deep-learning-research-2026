@@ -23,7 +23,7 @@ from ..study import read_json, verified, write_json
 from ..training import (TrainingConfig, augmented_image, epoch_ids, evaluate, make_optimizer,
                         normalized, seed_run, update_group)
 from .benefit import fit_predictor
-from .design import VERSION, development_split
+from .design import SEEDS, VERSION, development_split
 from .model import CifarMobileNetV2
 from .pilot_checks import numerical_profile, shard_bench
 
@@ -38,21 +38,29 @@ def validate_stage(mode: str, until: int, resume_sha: str | None, expected_runti
 
 def check_memory(device: torch.device) -> None:
     if device.type == 'cuda' and torch.cuda.max_memory_reserved(device) > .8 * torch.cuda.mem_get_info(device)[1]:
-        raise RuntimeError('Pilot exceeded the 80% reserved VRAM limit')
+        raise RuntimeError('Run exceeded the 80% reserved VRAM limit')
+
+
+def mobile_config(purpose: str) -> dict:
+    return {'version': VERSION, 'backbone': 'mobilenetv2-05', 'purpose': purpose, **asdict(TrainingConfig())}
 
 
 def fit_mobile(images: np.ndarray, labels: np.ndarray, split: TrainingSplit, output: Path, *, seed: int,
                source_sha: str, input_sha: str, runtime_sha: str, until: int, device: torch.device,
                purpose: str, approval_sha: str, resume_sha: str | None = None) -> dict:
     config = TrainingConfig()
-    if (purpose not in {'pilot', 'synthetic'} or not 1 <= until <= 2 or seed != 17
-            or (purpose == 'synthetic' and device.type != 'cpu')):
-        raise ValueError('Only the bounded seed-17 pilot and CPU synthetic fixtures are implemented here')
+    if purpose == 'full-training':
+        if (device.type != 'cuda' or seed not in SEEDS or not 1 <= until <= config.epochs
+                or images.shape != (50000, 32, 32, 3) or images.dtype != np.uint8
+                or len(split.train) != 45000 or len(split.validation) != 5000):
+            raise ValueError('Full training requires the registered training-only data and CUDA scope')
+    elif (purpose not in {'pilot', 'synthetic'} or not 1 <= until <= 2 or seed != 17
+          or (purpose == 'synthetic' and device.type != 'cpu')):
+        raise ValueError('Invalid pilot or synthetic training scope')
     if (sorted(split.train + split.validation) != list(range(len(images))) or not split.train
             or not split.validation or len(images) != len(labels)):
         raise ValueError('Invalid train-only partition')
-    identity = run_identity(seed, {'version': VERSION, 'backbone': 'mobilenetv2-05', 'purpose': purpose,
-                                   **asdict(config)}, source_sha, split.sha256)
+    identity = run_identity(seed, mobile_config(purpose), source_sha, split.sha256)
     identity.update({'input_sha256': input_sha, 'runtime_sha256': runtime_sha, 'approval_sha256': approval_sha,
                      'purpose': purpose})
     sample_digest = hashlib.sha256()
@@ -72,7 +80,9 @@ def fit_mobile(images: np.ndarray, labels: np.ndarray, split: TrainingSplit, out
     start, history, best_acc, best_epoch, best_weights = 0, [], -1.0, None, None
     if resume_sha is not None:
         state = load_checkpoint(verified(last, resume_sha), identity)
-        if state['stats'] != stats or state['samples_sha256'] != sample_sha or not 0 < state['next_epoch'] < until:
+        if (state['stats'] != stats or state['samples_sha256'] != sample_sha or not 0 < state['next_epoch'] < until
+                or [row['epoch'] for row in state['history']] != list(range(state['next_epoch']))
+                or any(row['seed'] != seed for row in state['history'])):
             raise ValueError('Invalid recovery normalization or epoch')
         model.load_state_dict(state['model'])
         optimizer.load_state_dict(state['optimizer'])
@@ -85,6 +95,8 @@ def fit_mobile(images: np.ndarray, labels: np.ndarray, split: TrainingSplit, out
         return {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
 
     for epoch in range(start, until):
+        if purpose == 'full-training':
+            print(f'Full MobileNet seed {seed}: epoch {epoch + 1}/{until}', flush=True)
         if device.type == 'cuda':
             torch.cuda.synchronize(device)
         began = time.perf_counter()

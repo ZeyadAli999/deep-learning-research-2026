@@ -109,6 +109,9 @@ class FitResult:
     support: tuple[int, int, int]
     event_brier: tuple[float, float]
     reliability: tuple[tuple[tuple[int, float, float], ...], ...]
+    candidate_iterations: tuple[int, ...]
+    candidate_gradient_inf: tuple[float, ...]
+    candidate_status: tuple[int, ...]
 
 
 def fit_predictor(ids: NDArray, clean: NDArray, noisy: NDArray, labels: NDArray,
@@ -138,12 +141,16 @@ def fit_predictor(ids: NDArray, clean: NDArray, noisy: NDArray, labels: NDArray,
     scaler = Scaler.fit(x[training], 1 if entropy_only else 3)
     xfit, xval = scaler.transform(x[training]), scaler.transform(x[validation])
     candidates, losses = [], []
+    iterations, gradients, statuses = [], [], []
     for penalty in LAMBDAS:
         result = minimize(objective, np.zeros(xfit.shape[1] * 2), args=(xfit, y[training], penalty),
                           jac=True, method='L-BFGS-B', options={'maxiter': 1000, 'gtol': 1e-8, 'ftol': 1e-12})
         if not result.success or not np.isfinite(result.x).all() or not np.isfinite(result.fun):
             raise ValueError(f'Benefit predictor failed to converge at lambda {penalty}')
         candidates.append(result.x)
+        iterations.append(int(result.nit))
+        gradients.append(float(np.abs(result.jac).max()))
+        statuses.append(int(result.status))
         losses.append(float(-log_probabilities(result.x, xval)[np.arange(len(validation)), y[validation]].mean()))
     index = max(i for i, loss in enumerate(losses) if loss <= min(losses) + 1e-8)
     probability = np.exp(log_probabilities(candidates[index], xval))
@@ -158,4 +165,5 @@ def fit_predictor(ids: NDArray, clean: NDArray, noisy: NDArray, labels: NDArray,
             grouped.append((int(mask.sum()), float(probability[mask, event].sum()), float(outcomes[mask, event].sum())))
         reliability.append(tuple(grouped))
     predictor = Predictor(scaler, tuple(map(float, candidates[index])), LAMBDAS[index], entropy_only)
-    return FitResult(predictor, tuple(losses), support, tuple(map(float, brier)), tuple(reliability))
+    return FitResult(predictor, tuple(losses), support, tuple(map(float, brier)), tuple(reliability),
+                     tuple(iterations), tuple(gradients), tuple(statuses))
