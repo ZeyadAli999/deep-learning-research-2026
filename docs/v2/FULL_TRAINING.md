@@ -6,15 +6,18 @@ Task 14 uses private, offline Kaggle T4 sessions, with computation on `cuda:0` o
 
 ## Verified progress
 
-Seed 17 completed all 30 epochs. Epoch 29, counted from one, had the highest clean-validation accuracy at **90.60%**, with cross-entropy **0.286799**. The final epoch reached 90.30% and cross-entropy 0.286717. Training wall time was 1,222.847 s and peak reserved device memory was 1,553,989,632 bytes. The retrieved best and last states passed provenance, hash, shape and optimizer checks. The first two epoch records matched the independent pilot reference exactly after dropping the two timing fields. The full run started from scratch. [Verified aggregate records](evidence/task14/summary.json)
+| Seed | Verified epochs | Selected epoch | Clean validation accuracy | Clean validation cross-entropy | Training wall time |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 17 | 30 | 29 | 90.60% | 0.286799 | 1,222.847 s |
+| 41 | 30 | 30 | 90.16% | 0.291090 | 1,243.834 s |
 
-Kaggle's displayed meter increased from 0.10 to 0.45 hours, approximately 21.0 GPU minutes. Seed 41 was submitted after seed 17 passed verification. At 23:06 Cairo time on December 5, the existing seed-41 version 2 remained `QUEUED`, about 3 hours 40 minutes after admission to the queue, with no logs or output files. The account still showed 29.55 GPU-hours available. The status API returned no failure message or queue position. Seed 83 has only a saved `--no-run` version, and all predictor fits remain pending. Kaggle documents queuing for free accelerators during busy periods. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks)
+Selected epochs are numbered from one. Both runs started from scratch and their retrieved best and last states passed provenance, hash, shape and optimizer checks. Each recorded peak reserved memory of 1,553,989,632 bytes. Seed 17’s first two epoch records matched the independent pilot reference exactly after dropping timing fields. Seed 83 and all predictor fits are pending. [Verified aggregate records](evidence/task14/summary.json)
 
-The existing seed-41 version is the recovery point. Once that version completes, verify its output before submitting seed 83, then verify all three selected checkpoints before fitting predictors. The first seed used about 21.0 of the approved 120 GPU minutes. A three-seed total near 63 GPU minutes would require similar charging for the other two seeds and excludes the development session.
+### Queue recovery
 
-At 00:12 Cairo time on December 6, the queue had lasted about 4 hours 46 minutes and the meter still showed 29.55 GPU-hours available. The exact submitted version was pulled and compared with the staged code cell. The cell matched byte for byte and its metadata showed a private, offline T4 notebook with the expected three training, source and wheel inputs. Kaggle has not given a cause or an ETA for this run.
+Seed-41 version 2 queued on December 5 at 19:26 Cairo time. After more than five hours, the same version still had no outputs or failure message. Kaggle's **Active Events** identified the queued entry as version 2. Its **Stop Session** action changed that entry to **Cancelled**, and the CLI returned `CANCEL_ACKNOWLEDGED` at 00:33 Cairo time on December 6. The GPU meter stood at 0.45 hours before and after cancellation. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks) · [Kaggle CLI maintainer on session IDs](https://github.com/Kaggle/kaggle-cli/pull/1170)
 
-The CLI shows terminal status but offers no session cancellation by notebook version. The SDK's cancel request requires a session ID, which the public status response does not expose. The Kaggle notebook editor's **Active Events** is the route to attempt cancellation if needed. Keep the current submission while it is queued and use a single same-pin requeue only after the CLI confirms cancellation or a terminal failure. A missing version or empty output is insufficient evidence of cancellation. [Kaggle CLI maintainer on session IDs](https://github.com/Kaggle/kaggle-cli/pull/1170) · [Kaggle backend workflow](https://github.com/Kaggle/kaggle-cli/blob/main/tests/backend/backend_tests.py)
+The single authorized replacement, version 3, entered `RUNNING` after submission at 00:34 and reported `COMPLETE` at 00:56. The retrieved notebook cell and private, offline T4 input allowlist matched version 2. Seed 83 version 2 was submitted at 00:57 after seed 41 passed artifact verification. The account meter was 0.81 hours, up from the 0.10-hour Task 14 baseline. This corresponds to **42.6 of 120 approved GPU minutes**, with 29.19 account GPU-hours available.
 
 ## Verification
 
@@ -32,7 +35,7 @@ python -m pytest -q --tb=short
 
 For authorized private artifacts, use `scripts/stage_v2_full.py` to reproduce the source bundle, hash-pinned records and private notebooks. Each version was first saved with `kaggle kernels push --no-run`. Its pulled metadata was checked for privacy, disabled internet, the approved GPU and the input allowlist before the next version executed. Use the exact version in `kaggle kernels status`, `kaggle kernels logs` and `kaggle kernels output --file-pattern`. The verifier checks the retrieved best and last checkpoints, the complete epoch journal, clean-validation selection, cosine learning-rate history, optimizer recovery state and per-file digests. The Linux pilot separately exercised actual fresh-session recovery. [Pilot recovery evidence](KAGGLE_PILOT.md)
 
-The [seed-17 progress figure](evidence/task14/mobilenetv2-training-progress.pdf) covers one of three seeds and uses the verified aggregate epoch records. Both vector exports reproduced byte for byte with Matplotlib 3.10.9. The [V2 rehearsal notes](PRESENTATION_NOTES.md) use that figure and mark the locked comparison as pending.
+The [two-seed progress figure](evidence/task14/mobilenetv2-training-progress.pdf) uses the verified aggregate epoch records and identifies the clean-validation curves. The [V2 rehearsal notes](PRESENTATION_NOTES.md) use that figure and mark the locked comparison as pending.
 
 ```powershell
 python scripts/plot_v2_training.py docs/v2/evidence/task14/summary.json docs/v2/evidence/task14 --progress
