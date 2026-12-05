@@ -65,8 +65,9 @@ def stage_source(work, owner, config):
 
 
 def notebook(work, owner, slug, datasets, config, hashes, commands, timeout):
+    dev_session = all(command[0] == 'aie332.v2.development' for command in commands)
     cell = f'''from pathlib import Path
-import hashlib, os, subprocess, sys, tempfile, zipfile
+import hashlib, json, os, subprocess, sys, tempfile, time, zipfile
 
 mount = Path('/kaggle/input')
 def verified(name, expected):
@@ -79,6 +80,8 @@ def verified(name, expected):
 train = verified('pilot-input.json', {config['train_manifest_sha256']!r})
 commands = {commands!r}
 source_home = verified(*{next(iter(hashes['approvals'].items()))!r}).parent
+session_started = time.perf_counter()
+timings = {{}}
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
     files = {hashes['code']!r}
@@ -108,7 +111,12 @@ with tempfile.TemporaryDirectory() as directory:
                    '--approval-sha', approval_sha, '--bundle', str(train.parent), *flags]
         if checkpoint:
             command += ['--checkpoint', str(verified(*checkpoint))]
+        started = time.perf_counter()
         subprocess.run(command, env=env, timeout={timeout}, check=True)
+        timings[approval] = time.perf_counter() - started
+if {dev_session!r}:
+    Path('/kaggle/working/development/session.json').write_text(
+        json.dumps(dict(standalone_process_seconds=timings, notebook_wall_seconds=time.perf_counter()-session_started)))
 '''
     compile(cell, 'task14-notebook', 'exec')
     folder = work / slug
