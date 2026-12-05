@@ -9,7 +9,8 @@ from aie332.provenance import digest, file_digest
 from aie332.v2 import analysis
 from aie332.v2.analysis import steward_score
 from aie332.v2.benefit import Predictor, Scaler
-from aie332.v2.pilot import fit_mobile, main as pilot_main
+from aie332.v2.pilot import fit_mobile, main as pilot_main, validate_stage
+from aie332.v2.pilot_checks import compare_recovery, shard_bench
 from aie332.v2.shards import ShardKey, ShardSpec, predictor_digest, run_condition, verify_matrix, verify_shard
 
 
@@ -113,6 +114,24 @@ def test_resume_training_matches_uninterrupted_and_rejects_foreign_identity(tmp_
         assert eq(continued[key], reference[key]), key
     relevant = lambda rows: [{k: v for k, v in row.items() if not k.endswith('_seconds')} for row in rows]
     assert relevant(continued['history']) == relevant(reference['history'])
+    report = compare_recovery(continued, reference)
+    assert max(report['max_absolute_difference'].values()) == 0
+    continued['rng']['torch'][0] ^= 1
+    with pytest.raises(AssertionError, match='rng'):
+        compare_recovery(continued, reference)
+
+
+def test_bounded_modes_and_representative_shard(tmp_path):
+    validate_stage('start', 1, None, None)
+    validate_stage('resume', 2, 'checkpoint', 'runtime')
+    validate_stage('reference', 2, None, 'runtime')
+    for args in (('start', 2, None, None), ('reference', 2, 'checkpoint', 'runtime'),
+                 ('resume', 2, 'checkpoint', None)):
+        with pytest.raises(ValueError):
+            validate_stage(*args)
+    evidence = shard_bench(tmp_path, size=120)
+    assert evidence['event_bytes'] == 120 * 3 * 8 and evidence['probability_bytes'] == 120 * 5 * 10 * 4
+    assert evidence['archive_bytes'] > evidence['mask_bytes'] + evidence['probability_bytes']
 
 
 def test_train_only_cli_has_no_target_option(monkeypatch, tmp_path):
