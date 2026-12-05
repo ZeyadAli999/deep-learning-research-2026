@@ -8,7 +8,9 @@ Task 14 uses private, offline Kaggle T4 sessions, with computation on `cuda:0` o
 
 Seed 17 completed all 30 epochs. Epoch 29, counted from one, had the highest clean-validation accuracy at **90.60%**, with cross-entropy **0.286799**. The final epoch reached 90.30% and cross-entropy 0.286717. Training wall time was 1,222.847 s and peak reserved device memory was 1,553,989,632 bytes. The retrieved best and last states passed provenance, hash, shape and optimizer checks. The first two epoch records matched the independent pilot reference exactly after dropping the two timing fields. The full run started from scratch. [Verified aggregate records](evidence/task14/summary.json)
 
-Kaggle's displayed meter increased from 0.10 to 0.45 hours, approximately 21.0 GPU minutes. Seed 41 was submitted after seed 17 passed verification. Seed 83 and all predictor fits remain pending.
+Kaggle's displayed meter increased from 0.10 to 0.45 hours, approximately 21.0 GPU minutes. Seed 41 was submitted after seed 17 passed verification. At 23:06 Cairo time on December 5, the existing seed-41 version 2 remained `QUEUED`, about 3 hours 40 minutes after admission to the queue, with no logs or output files. The account still showed 29.55 GPU-hours available. The status API returned no failure message or queue position. Seed 83 has only a saved `--no-run` version, and all predictor fits remain pending. Kaggle documents queuing for free accelerators during busy periods. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks)
+
+The existing seed-41 version is the recovery point. Once that version completes, verify its output before submitting seed 83, then verify all three selected checkpoints before fitting predictors. The first seed used about 21.0 of the approved 120 GPU minutes. A three-seed total near 63 GPU minutes would require similar charging for the other two seeds and excludes the development session.
 
 ## Verification
 
