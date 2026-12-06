@@ -15,7 +15,7 @@ Task 14 uses private, offline Kaggle T4 sessions, with computation on `cuda:0` o
 
 All accuracies and cross-entropy values in the table come from single-view clean validation. Selected epochs are numbered from one. All three runs started from scratch, and the 90 epoch records and six best and last checkpoints passed provenance, hash, shape and optimizer checks. Seed 17’s first two epoch records matched the independent pilot reference exactly after dropping timing fields. [Verified aggregate records](evidence/task14/summary.json)
 
-The [training and clean-validation curves](evidence/task14/mobilenetv2-learning-curves.pdf) mark the registered checkpoint selection for each seed. A private development notebook was submitted after the three selected MobileNetV2 checkpoints were verified. Its predictor diagnostics are pending.
+The [training and clean-validation curves](evidence/task14/mobilenetv2-learning-curves.pdf) mark the registered checkpoint selection for each seed. The private development notebook was submitted after the three selected MobileNetV2 checkpoints were verified. Its version 2 still reported `QUEUED` at 02:20 Cairo time on December 6, about one hour after submission. The account meter remained at 1.18 hours. The pending evidence consists of 12 selected predictors and 48 candidate diagnostics, all from that existing development version.
 
 ### Queue recovery
 
