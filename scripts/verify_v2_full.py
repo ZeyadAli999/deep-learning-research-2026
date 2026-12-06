@@ -102,23 +102,33 @@ def candidate_rows(data, penalty):
     result = []
     for value, (nll, iterations, gradient, status) in zip(
             LAMBDAS, zip(*(data[field] for field in fields), strict=True), strict=True):
-        if (status != 0 or not math.isfinite(nll) or nll < 0 or not 0 <= iterations <= 1000
+        if (type(status) is not int or status != 0 or type(iterations) is not int
+                or not math.isfinite(nll) or nll < 0 or not 0 <= iterations <= 1000
                 or not math.isfinite(gradient) or gradient < 0):
             raise ValueError('Nonconverged or nonfinite candidate fit')
         result.append(dict(penalty=value, nll=nll, iterations=iterations, gradient_inf=gradient,
                            status=status, selected=value == penalty))
     expected = max(row['penalty'] for row in result if row['nll'] <= min(data['candidate_nll']) + 1e-8)
-    if penalty != expected or len(data['support']) != 3 or min(data['support'][:2]) < 20 or data['support'][2] < 1:
+    support = data['support']
+    if (penalty != expected or len(support) != 3 or any(type(count) is not int or not 1 <= count <= 3500
+                                                      for count in support) or min(support[:2]) < 20):
         raise ValueError('Invalid selection or benefit support')
     if len(data['event_brier']) != 2 or any(not 0 <= x <= 1 for x in data['event_brier']):
         raise ValueError('Invalid development event Brier score')
     if len(data['reliability']) != 2 or any(
             len(event) != 10 or sum(row[0] for row in event) != 3000 for event in data['reliability']):
         raise ValueError('Incomplete development reliability bins')
+    for event in data['reliability']:
+        for bin_index, (count, probability_sum, positives) in enumerate(event):
+            tolerance = 1e-9 * max(count, 1)
+            if (type(count) is not int or not 0 <= count <= 3000
+                    or not math.isfinite(positives) or positives != int(positives) or not 0 <= positives <= count
+                    or not bin_index * count / 10 - tolerance <= probability_sum <= (bin_index + 1) * count / 10 + tolerance):
+                raise ValueError('Invalid development reliability bin')
     return result
 
 
-def verify_development(path, approval_path, settings, architecture, seed, selected_checkpoint_sha):
+def verify_development(path, approval_path, settings, architecture, seed, selected_checkpoint_sha, selected_identity):
     approval, result = (json.loads(p.read_bytes()) for p in (approval_path, path))
     file_sha = file_digest(path)
     if (any(approval.get(field) != value for field, value in settings.items())
@@ -129,6 +139,7 @@ def verify_development(path, approval_path, settings, architecture, seed, select
             or result['architecture'] != architecture or approval['architecture'] != architecture
             or result['seed'] != seed or approval['seed'] != seed
             or approval['checkpoint_sha256'] != selected_checkpoint_sha
+            or approval['checkpoint_identity'] != selected_identity
             or not 0 < result['peak_reserved_vram_bytes'] <= .8 * result['cuda_vram_total_bytes']
             or result['actual_forwards'] != 50000 or result['warmup_forwards'] != 640
             or not math.isfinite(result['forward_wall_seconds']) or result['forward_wall_seconds'] <= 0
@@ -144,6 +155,11 @@ def verify_development(path, approval_path, settings, architecture, seed, select
         diagnostics[name] = {key: fit[key] for key in keys} | {
             'selected_lambda': predictor.penalty, 'predictor_sha256': digest(asdict(predictor)),
             'candidates': candidate_rows(fit, predictor.penalty)}
+    full_fit, entropy_fit = (diagnostics[name] for name in ('full', 'entropy_only'))
+    if (full_fit['support'] != entropy_fit['support'] or any(
+            sum(row[2] for row in left) != sum(row[2] for row in right)
+            for left, right in zip(full_fit['reliability'], entropy_fit['reliability'], strict=True))):
+        raise ValueError('Fit variants disagree on shared development outcomes')
     return lock | {key: result[key] for key in ('approval_sha256', 'actual_forwards', 'warmup_forwards',
                   'forward_wall_seconds', 'peak_reserved_vram_bytes', 'runtime_sha256', 'replay_array_sha256')} | {
         'checkpoint_identity': approval['checkpoint_identity'], 'predictor_bytes': path.stat().st_size,
@@ -159,7 +175,7 @@ def aggregate(work, destination, settings, receipt, training):
             run = training[seed] if architecture == 'mobilenetv2-05' else v1[str(seed)]
             dev[key] = verify_development(work / 'out-development' / 'development' / f'{key}.json',
                                           work / 'selected' / f'task14-dev-{key}.json', settings,
-                                          architecture, seed, run['artifact_sha256']['best.ckpt'])
+                                          architecture, seed, run['artifact_sha256']['best.ckpt'], run['identity'])
     if len({row['development_sha256'] for row in dev.values()}) != 1:
         raise ValueError('Development splits must match across the frozen backbones')
     session_path = work / 'out-development' / 'development' / 'session.json'

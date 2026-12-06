@@ -75,13 +75,19 @@ def test_epoch_and_predictor_evidence_gates(monkeypatch):
         verifier.verify_epochs([rows[0] | {'lr': .15}, *rows[1:]], 17)
     data = dict(candidate_nll=[.7, .6, .600000001, .8], candidate_status=[0] * 4,
                 candidate_gradient_inf=[1e-9] * 4, candidate_iterations=[14, 12, 10, 6],
-                support=[25, 30, 3430], event_brier=[.1, .09], reliability=[[(300, 0, 0)] * 10] * 2)
+                support=[25, 30, 3430], event_brier=[.1, .09],
+                reliability=[[(300, 30 * (i + .5), 1) for i in range(10)]] * 2)
     checked = verifier.candidate_rows(data, LAMBDAS[2])
     assert len(checked) == 4 and [i for i, row in enumerate(checked) if row['selected']] == [2]
     with pytest.raises(ValueError, match='Nonconverged'):
         verifier.candidate_rows(data | {'candidate_status': [0, 0, 1, 0]}, LAMBDAS[2])
     with pytest.raises(ValueError, match='benefit support'):
         verifier.candidate_rows(data | {'support': [19, 30, 3430]}, LAMBDAS[2])
+    with pytest.raises(ValueError, match='benefit support'):
+        verifier.candidate_rows(data | {'support': [25, 30, 3501]}, LAMBDAS[2])
+    bad_bins = [[(300, 0, 1)] * 10, data['reliability'][1]]
+    with pytest.raises(ValueError, match='Invalid development reliability'):
+        verifier.candidate_rows(data | {'reliability': bad_bins}, LAMBDAS[2])
 
 
 def test_candidate_export_is_aggregate_and_requires_complete_grid(monkeypatch):

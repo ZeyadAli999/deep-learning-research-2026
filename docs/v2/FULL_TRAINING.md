@@ -15,7 +15,13 @@ Task 14 uses private, offline Kaggle T4 sessions, with computation on `cuda:0` o
 
 All accuracies and cross-entropy values in the table come from single-view clean validation. Selected epochs are numbered from one. All three runs started from scratch, and the 90 epoch records and six best and last checkpoints passed provenance, hash, shape and optimizer checks. Seed 17’s first two epoch records matched the independent pilot reference exactly after dropping timing fields. [Verified aggregate records](evidence/task14/summary.json)
 
-The [training and clean-validation curves](evidence/task14/mobilenetv2-learning-curves.pdf) mark the registered checkpoint selection for each seed. The private development notebook was submitted after the three selected MobileNetV2 checkpoints were verified. Its version 2 still reported `QUEUED` at 02:20 Cairo time on December 6, about one hour after submission. The account meter remained at 1.18 hours. The pending evidence consists of 12 selected predictors and 48 candidate diagnostics, all from that existing development version.
+The [training and clean-validation curves](evidence/task14/mobilenetv2-learning-curves.pdf) mark the registered checkpoint selection for each seed. The [interim TASK 14 scientific review](https://github.com/ZeyadAli999/deep-learning-research-2026/pull/14#pullrequestreview-6207205993) accepted all three training runs.
+
+## Predictor input verification
+
+An independent CPU audit rebuilt the held-out set by ranking the approved training labels within class with the registered SHA-256 keys. It recovered the locked 45,000/5,000 backbone split and the development split of 350 fit and 150 validation IDs per class. The 3,500 fit and 1,500 validation IDs cover the 5,000 held-out IDs with zero overlap. The audit hashed each of the six frozen checkpoint files and compared its identity, hash, and approval hash with its exact command in the submitted private offline T4 notebook. Its seven mounts contain the training bundle, source, offline wheels and frozen checkpoints. [Aggregate input audit](evidence/task14/development-input-audit.json)
+
+The existing development notebook version 2 still reported `QUEUED` at 02:44 Cairo time on December 6. The account meter remained at 1.18 hours, leaving 55.2 minutes of the approved Task 14 limit. Verification of the 12 selected predictors and 48 candidate diagnostics requires completed development output.
 
 ### Queue recovery
 
