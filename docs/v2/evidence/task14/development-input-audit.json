@@ -35,6 +35,7 @@
   "notebook_version": 2,
   "overlap": 0,
   "private_offline_t4": true,
+  "same_pins_notebook_replacement_version": 3,
   "train_partition_sha256": "90ef922bbb469c50dcf3d4c1f3abc42673aad53f494630e6fb3d0b12f89ede2d",
   "training_labels_sha256": "9dfee6f275bac0f14e63de8d1091cd1f4487a16d30c6d8726f61d1b8f999c745",
   "validation_ids": 1500,
