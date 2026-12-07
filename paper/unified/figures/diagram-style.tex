@@ -1,0 +1,10 @@
+\definecolor{ruleink}{HTML}{3F5C65}
+\definecolor{rowblue}{HTML}{E8EFF8}
+\definecolor{rowteal}{HTML}{E6F3ED}
+\definecolor{rowgray}{HTML}{F1F3F4}
+\definecolor{rowgold}{HTML}{F8F1DD}
+\newcommand{\nodebox}[4]{%
+  \begingroup\setlength{\fboxsep}{0pt}\color{ruleink}%
+  \raisebox{\depth}{\fcolorbox{ruleink}{#1}{\parbox[c][#3pt][c]{#2pt}{\centering\color{black}\footnotesize #4}}}%
+  \endgroup}
+\newcommand{\smallarrow}[1]{\color{ruleink}\makebox[#1pt][c]{→}}
