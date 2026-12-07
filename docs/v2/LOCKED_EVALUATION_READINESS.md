@@ -1,6 +1,6 @@
 # Preparing the locked V2 evaluation
 
-The execution record and private-artifact hashes are in [full training and predictor development](FULL_TRAINING.md). Target work requires a separate scientific review and authorization.
+Task 14 verified all six selected checkpoints, their 12 predictors and all 48 candidate diagnostics. The frozen checkpoint, coefficient and file hashes are ready for evaluation-lock review. Target work requires a separate scientific review and authorization. [Execution record and frozen artifact hashes](FULL_TRAINING.md)
 
 1. Have the steward independently regenerate the registered 7,200-ID slice from the pinned duplicate-screening metadata and verify zero overlap with the V1 slice. Check the existing private academic-use scope for the expanded conditions. Prepare the 75 registered condition arrays from the canonical data and retain their labels separately. Verify severity offsets, array shapes, order and hashes before staging.
 2. Freeze the lock with the exact Git source, train-only channel statistics, six selected checkpoint hashes and each checkpoint's paired predictor file and coefficient hashes. Include the shared development split, ordered ID digest, all 75 image digests, the approved GPU numerical profile and the measured Linux replay digest. Keep the checkpoint, coefficient, image and ID payloads private.
