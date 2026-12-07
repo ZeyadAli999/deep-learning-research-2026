@@ -25,6 +25,29 @@ function Status-Record([string]$message) {
     "$(Get-Date -Format o) $message" | Tee-Object -FilePath $log -Append
 }
 
+function Restore-KaggleOAuth {
+    $python = Join-Path (Split-Path $cli -Parent) 'python.exe'
+    $script = @'
+import sys
+from kaggle import api
+from kagglesdk import KaggleCredentials
+
+owner = sys.argv[1]
+try:
+    with api.build_kaggle_client() as client:
+        credentials = KaggleCredentials.load(client=client)
+        if credentials is None or credentials.get_username() != owner:
+            raise ValueError('The expected cached Kaggle account is unavailable')
+        credentials.refresh_access_token()
+        if credentials.introspect() != owner:
+            raise ValueError('Refreshed account differs from the registered Kaggle owner')
+except Exception as error:
+    raise SystemExit(f'Cached Kaggle OAuth refresh failed ({type(error).__name__})') from None
+'@
+    & $python -c $script $owner 2>$null
+    return ($LASTEXITCODE -eq 0)
+}
+
 function Check-Budget([int]$seconds, [int]$reserve = $StewardReserveMinutes) {
     $quota = & $cli quota
     if ($LASTEXITCODE -ne 0) { throw 'Kaggle quota unavailable' }
@@ -45,15 +68,27 @@ function Check-Budget([int]$seconds, [int]$reserve = $StewardReserveMinutes) {
 function Wait-ForCompletion([string]$reference) {
     $prior = ''
     $failures = 0
+    $refreshed = $false
     while ($true) {
-        $result = & $cli kernels status $reference
+        $result = & $cli kernels status $reference 2>&1
         if ($LASTEXITCODE -ne 0) {
             $failures++
+            if (!$refreshed -and ($result -join ' ') -match "kernels.get.*denied|Authentication required") {
+                $quota = & $cli quota 2>&1
+                if ($LASTEXITCODE -ne 0 -and ($quota -join ' ') -match 'Authentication required') {
+                    $refreshed = $true
+                    if (Restore-KaggleOAuth) {
+                        Status-Record 'Refreshed the expired owner OAuth token while following the existing version'
+                        continue
+                    }
+                }
+            }
             if ($failures -ge 3) { throw "Status endpoint failed three times for $reference" }
             Start-Sleep -Seconds 40
             continue
         }
         $failures = 0
+        $refreshed = $false
         if ($result -ne $prior) {
             Status-Record $result
             $prior = $result
