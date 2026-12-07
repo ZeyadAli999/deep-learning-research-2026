@@ -298,9 +298,16 @@ def collect(work, cli):
         compare_preview(cli, package / notebook, reference, work / 'peer-verified-notebooks' / notebook)
         out = work / 'peer-results' / notebook
         checked(cli, 'kernels', 'output', reference, '-p', out, '--page-size', 200, '--file-pattern', r'^segment\.zip$', '--quiet')
+        local_launch = package / f'{notebook}.launch.json'
+        submitted_at = None
+        if local_launch.is_file():
+            record = load(local_launch)
+            if record['reference'] != reference or record['timeout_seconds'] != CAP_SECONDS:
+                raise ValueError(f'Collaborator output conflicts with its local launch receipt: {reference}')
+            submitted_at = record['submitted_at']
         launch = {'slug': notebook, 'reference': reference, 'architecture': 'mobilenetv2-05',
                   'seed': int(name.rsplit('-', 1)[1]), 'conditions': assignment['conditions'],
-                  'timeout_seconds': CAP_SECONDS, 'submitted_at': None}
+                  'timeout_seconds': CAP_SECONDS, 'submitted_at': submitted_at}
         result = retain(work, out / 'segment.zip', launch)
         if result['status'] != 'complete' or len(result['seals']) != 75:
             raise RuntimeError(f'Peer segment requires bounded recovery: {reference}')

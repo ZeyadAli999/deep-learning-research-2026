@@ -257,10 +257,15 @@ try {
         }
     }
     if ($collaboration) {
+        $localPeer = Join-Path (Split-Path $Work -Parent) 'task15-peer-cli/start_peer.py'
         $peerReceipts = @($collaboration.checkpoints | ForEach-Object { Join-Path $Work "segment-receipts/aie332-t15-$_.json" })
         $missing = @($peerReceipts | Where-Object { !(Test-Path -LiteralPath $_) })
         while ($missing.Count) {
-            & python (Join-Path $repository 'scripts/task15_collaboration.py') collect $Work --kaggle $cli
+            if (Test-Path -LiteralPath $localPeer) {
+                & python $localPeer --collect-only --repository $repository
+            } else {
+                & python (Join-Path $repository 'scripts/task15_collaboration.py') collect $Work --kaggle $cli
+            }
             if ($LASTEXITCODE -ne 0) { throw 'Collaborator retrieval or verification needs attention' }
             $missing = @($peerReceipts | Where-Object { !(Test-Path -LiteralPath $_) })
             if ($missing.Count) { Start-Sleep -Seconds 50 }
