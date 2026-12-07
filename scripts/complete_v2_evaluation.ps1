@@ -101,6 +101,7 @@ try {
 
     $output = Join-Path $Work 'verified-aggregate'
     if (!(Test-Path -LiteralPath $output)) {
-        Run-Python 'report_v2_evaluation.py' @('--scoring', (Join-Path $Work 'out-aie332-t15-locked-steward'), '--output', $output)
+        Run-Python 'report_v2_evaluation.py' @('--scoring', (Join-Path $Work 'out-aie332-t15-locked-steward'),
+                                               '--work', $Work, '--output', $output)
     }
 } finally { Pop-Location }

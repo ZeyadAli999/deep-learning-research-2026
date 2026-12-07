@@ -44,7 +44,9 @@ def matrix(work, owner):
         segments[row['launch']['reference']] = {
             'bundle_sha256': row['bundle_sha256'], 'bundle_bytes': row['bundle_bytes'],
             'sealed_conditions': len(row['seals']), 'actual_forwards': row['actual_forwards'],
-            'seconds': row['seconds'], 'status': row['status'], 'submitted_at': row['launch']['submitted_at']}
+            'seconds': row['seconds'], 'status': row['status'], 'submitted_at': row['launch']['submitted_at'],
+            'peak_reserved_bytes': row['peak_reserved_bytes'], 'peak_allocated_bytes': row['peak_allocated_bytes'],
+            'scratch_free_bytes': row['scratch_free_bytes'], 'runtime': row['runtime']}
     if (set(seals) != {key.name for key in specs} or len(set(seals.values())) != len(specs)
             or {p.name for p in shards.glob('*.npz')} != set(seals)):
         raise ValueError('Refusing to stage an incomplete or ambiguous prediction matrix')

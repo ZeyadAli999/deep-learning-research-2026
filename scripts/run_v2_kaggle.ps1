@@ -36,6 +36,9 @@ function Check-Budget([int]$seconds, [int]$reserve = $StewardReserveMinutes) {
     if ($used -lt 0 -or $used + $planned -gt 90 -or $planned -gt $available) {
         throw "GPU cap would be exceeded. Used $used minutes, next segment and steward reserve $planned minutes."
     }
+    [ordered]@{stage=$Stage; checked_at=(Get-Date -Format o); reported_used_hours=[decimal]$row.Groups[1].Value;
+               reported_remaining_hours=[decimal]$row.Groups[2].Value; task_minutes=$used; reserved_minutes=$planned} |
+        ConvertTo-Json -Compress | Add-Content -LiteralPath (Join-Path $Work 'gpu-meter.jsonl') -Encoding utf8
     Status-Record "Meter used $used Task 15 minutes and $available account minutes available"
 }
 

@@ -240,22 +240,142 @@ def figures(output, primary, secondary, gains, reliability, oracle):
     save(fig, 'calibration-and-headroom')
 
 
+def write_results(output, primary, secondary, performance, gains, events, oracle, evidence):
+    def interval(bounds):
+        return f'[{bounds[0]:+.4f}, {bounds[1]:+.4f}]'
+
+    out = ['# V2 locked evaluation results', '',
+           'The primary contrasts compare signed-benefit and entropy ranking at exactly three logical passes '
+           'per image on the 45 registered new-corruption conditions. All effects and intervals are in percentage points.',
+           '', '| Backbone | Seed 17 | Seed 41 | Seed 83 | Mean | Sample SD | Paired 95% CI | Adjusted 97.5% CI |',
+           '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
+    for arch, name in zip(ARCHITECTURES, ARCH_NAMES, strict=True):
+        row = primary['effects'][arch]
+        effects = ' | '.join(f'{v:+.4f}' for v in row['seed_pp'])
+        out.append(f"| {name} | {effects} | {row['mean_pp']:+.4f} | {row['sample_sd_pp']:.4f} | "
+                   f"{interval(row['ci95'])} | {interval(row['adjusted_ci97_5'])} |")
+    out.append('')
+    for arch, name in zip(ARCHITECTURES, ARCH_NAMES, strict=True):
+        row = primary['effects'][arch]
+        if row['positive']:
+            outcome = 'The adjusted interval supports an accuracy gain over entropy rank.'
+        elif row['adjusted_ci97_5'][1] < 0:
+            outcome = 'The adjusted interval indicates lower accuracy than entropy rank.'
+        else:
+            outcome = 'The adjusted interval includes zero. The data leave both the size and direction of the effect uncertain.'
+        out.append(f'**{name}.** {outcome}')
+        out.append('')
+    out += ['The registered two-backbone claim is supported.' if primary['joint_positive']
+            else 'The registered two-backbone claim is unsupported.', '',
+            'The paired percentile intervals use 10,000 draws of 60 shared chunk positions with replacement. '
+            'The 97.5% intervals use the Bonferroni adjustment for the two registered contrasts. '
+            'These intervals describe ID-chunk variation conditional on the trained models, predictors, '
+            'frozen chunk rule and registered corruption conditions. Sample standard deviations describe the three observed seeds.',
+            '', '## Descriptive accuracy and matched comparators', '',
+            'The table reports new-type cross-seed mean accuracies at budget three. The full set of paired '
+            'secondary and ablation effects, their per-seed effects and sample standard deviations are in '
+            '[the secondary results](secondary.json). This includes all budgets, the four standard families, the '
+            'source-noise stratum, the previously evaluated types and the two severity subsets of those types.', '',
+            '| Backbone | Signed | Entropy | Fixed-three | Expected random | Confidence | Margin | Help only | Entropy features only |',
+            '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
+    names = ('benefit', 'entropy', 'fixed', 'random', 'confidence', 'margin', 'help_only', 'entropy_only')
+    for arch, name in zip(ARCHITECTURES, ARCH_NAMES, strict=True):
+        values = secondary[arch]['new']['accuracy_pct']
+        out.append(f"| {name} | " + ' | '.join(f"{values[f'3_{key}']['mean']:.4f}%" for key in names) + ' |')
+    out += ['', '## Flips, calibration and oracle headroom', '',
+            'Across each backbone’s new-type conditions, percentages below weight every seed, condition and ID equally. '
+            'The selected denominator for each ranked policy is exactly half the matched evaluations. The '
+            '[policy table](condition-policies.csv) reports counts in quarter units so the analytic random expectation '
+            'is exact and shows the selected denominator for every policy. [Calibration bins](calibration-bins.csv) '
+            'include their sample counts. [Event diagnostics](calibration-events.csv) record prevalence and Brier scores. '
+            'The [oracle](oracle-headroom.csv) uses labels to rank signed outcomes inside the same chunks and is only a ceiling diagnostic.', '',
+            '| Backbone | Signed helpful / harmful | Entropy helpful / harmful | Help / harm Brier scores | Oracle minus signed (pp) |',
+            '| --- | ---: | ---: | ---: | ---: |']
+    for arch, name in zip(ARCHITECTURES, ARCH_NAMES, strict=True):
+        policy = [[r for r in performance if r['architecture'] == arch and r['stratum'] == 'new'
+                   and r['policy'] == key and r['budget'] == 3] for key in ('benefit', 'entropy')]
+        flip_cells = [' / '.join(f"{np.mean([r[f'{key}_pct'] for r in rows]):.4f}%" for key in ('helpful', 'harmful'))
+                      for rows in policy]
+        observed = [np.mean([r['brier'] for r in events if r['architecture'] == arch and r['stratum'] == 'new'
+                             and r['event'] == e]) for e in ('help', 'harm')]
+        ceiling = np.mean([r['accuracy_pct'] for r in oracle if r['architecture'] == arch
+                           and r['stratum'] == 'new' and r['budget'] == 3])
+        gain = ceiling - secondary[arch]['new']['accuracy_pct']['3_benefit']['mean']
+        out.append(f'| {name} | {flip_cells[0]} | {flip_cells[1]} | {observed[0]:.6f} / {observed[1]:.6f} | {gain:.4f} |')
+    out += ['', '### Corruption and severity extremes', '',
+            'Each range uses the 75 corruption-by-severity estimates averaged across the three seeds at budget three. '
+            'All cells, including negative and null estimates and separate helpful and harmful differences, appear in '
+            '[the condition contrasts](condition-contrasts.csv).', '']
+    for arch, name in zip(ARCHITECTURES, ARCH_NAMES, strict=True):
+        rows = [r for r in gains if r['architecture'] == arch and r['budget'] == 3 and r['comparator'] == 'entropy']
+        by_condition = {(c, s): np.mean([r['accuracy_gain_pp'] for r in rows if r['corruption'] == c and r['severity'] == s])
+                        for c, s in {(r['corruption'], r['severity']) for r in rows}}
+        low, *_, high = sorted(by_condition, key=lambda k: (by_condition[k], k))
+        out.append(f'- {name} ranged from {by_condition[low]:+.4f} pp ({low[0].replace("_", " ")}, severity {low[1]}) '
+                   f'to {by_condition[high]:+.4f} pp ({high[0].replace("_", " ")}, severity {high[1]}).')
+    out += ['', '## Compute and integrity', '',
+            'Every recorded policy budget had zero signed and absolute deviation in each of the 27,000 scored chunks. '
+            'At budget three, each policy uses 360 logical passes per chunk and 9,720,000 logical passes across the '
+            '450 condition shards. Endpoint policies share a single estimate. All policies were replayed from a common '
+            'five-view cache. The logical policy costs do not measure latency or repeated physical computation.', '']
+    if evidence:
+        actual, planned = evidence['actual_forwards'], evidence['planned_forwards']
+        out.append(f'The 450 verified condition seals account for {planned:,} cached image-view forwards. The notebook '
+                   f'forward hooks recorded {actual:,} actual target forwards, including {actual - planned:,} extra '
+                   f'forwards from incomplete attempts. The Kaggle account meter recorded {evidence["gpu_minutes"]:.1f} '
+                   f'GPU minutes against the 90-minute ceiling. [Execution and integrity evidence](execution.json)')
+        out.append('')
+    out += ['## Vector figures', '',
+            '- [Registered primary intervals](primary-intervals.pdf)',
+            '- [Accuracy versus matched budget](budget-accuracy.pdf)',
+            '- [Corruption-specific accuracy and flips](corruption-and-flips.pdf)',
+            '- [Calibration and oracle headroom](calibration-and-headroom.pdf)', '',
+            'The experiment evaluates a duplicate-screened independent ID slice within CIFAR-10-C and compares '
+            'three observed seeds for each of two backbones. The study cannot establish generalization beyond '
+            'the measured conditions, or wall-clock performance in an online deployment.', '']
+    (output / 'RESULTS.md').write_text('\n'.join(out), encoding='utf-8')
+
+
+def execution_evidence(scoring, work):
+    root = work / 'matrix-upload'
+    matrix = json.loads((root / 'task15-matrix.json').read_bytes())
+    proof = json.loads((work / 'out-aie332-t15-seal-verifier' / 'task15-verified-matrix.json').read_bytes())
+    score = json.loads((scoring / 'task15-score-receipt.json').read_bytes())
+    meter = [json.loads(line) for line in (work / 'gpu-meter.jsonl').read_text(encoding='utf-8-sig').splitlines()]
+    if (matrix['seals_sha256'] != proof['seals_sha256'] or proof['conditions_verified'] != 450
+            or proof['lock_sha256'] != score['lock_sha256'] or matrix['lock_sha256'] != score['lock_sha256']
+            or matrix['planned_forwards'] != proof['forwards_verified'] or proof['forwards_verified'] != 16_200_000
+            or matrix['actual_forwards'] < matrix['planned_forwards'] or meter[-1]['stage'] != 'Score'
+            or not 0 <= meter[-1]['task_minutes'] <= 90):
+        raise ValueError('Execution evidence does not describe this complete scored experiment')
+    return {name: matrix[name] for name in ('lock_sha256', 'seals_sha256', 'planned_forwards', 'actual_forwards', 'segments')} | {
+        'independent_replay': proof, 'score_receipt': score, 'gpu_meter': meter, 'gpu_minutes': meter[-1]['task_minutes']}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scoring', type=Path, required=True)
+    parser.add_argument('--work', type=Path, help='Private run directory with the verified execution receipts')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     matrix, primary, secondary = parse_scoring(args.scoring)
     independently_check_primary(matrix, primary)
     performance, reliability, events, oracle = aggregate(matrix)
     gains = contrasts(performance)
+    work = args.work
+    if work is None and (args.scoring.parent / 'gpu-meter.jsonl').is_file():
+        work = args.scoring.parent
+    evidence = execution_evidence(args.scoring, work) if work else None
     args.output.mkdir(parents=True, exist_ok=False)
     for name, rows in (('condition-policies', performance), ('condition-contrasts', gains), ('calibration-bins', reliability),
                        ('calibration-events', events), ('oracle-headroom', oracle)):
         table(args.output / f'{name}.csv', rows)
     write_json(args.output / 'primary.json', primary)
     write_json(args.output / 'secondary.json', secondary)
+    if evidence:
+        write_json(args.output / 'execution.json', evidence)
     figures(args.output, primary, secondary, gains, reliability, oracle)
+    write_results(args.output, primary, secondary, performance, gains, events, oracle, evidence)
     print('Verified 450 conditions and 27,000 chunks; regenerated registered inference and wrote aggregate evidence.')
 
 
