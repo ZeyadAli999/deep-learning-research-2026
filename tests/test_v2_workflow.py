@@ -9,9 +9,10 @@ from aie332.provenance import digest, file_digest
 from aie332.v2 import analysis
 from aie332.v2.analysis import steward_score
 from aie332.v2.benefit import Predictor, Scaler
+from aie332.v2.design import ARCHITECTURES, CHUNK, CONDITIONS, PRIMARY, SEEDS
 from aie332.v2.pilot import fit_mobile, main as pilot_main, validate_stage
 from aie332.v2.pilot_checks import compare_recovery, shard_bench
-from aie332.v2.shards import ShardKey, ShardSpec, predictor_digest, run_condition, verify_matrix, verify_shard
+from aie332.v2.shards import ShardKey, ShardSpec, predictor_digest, run_condition, verify_matrix, verify_shard, write_shard
 
 
 @pytest.fixture
@@ -86,6 +87,53 @@ def test_foreign_duplicate_extra_and_rehashed_passes(shard):
     np.savez(path, **payload)
     with pytest.raises(ValueError, match='passes_3_benefit'):
         verify_shard(folder, spec, file_digest(path), full, reduced)
+
+
+def test_last_corrupt_seal_blocks_any_label_access(shard, tmp_path, monkeypatch):
+    folder, spec, ids, _, _, _, full, reduced, seal = shard
+    with np.load(folder / spec.key.name, allow_pickle=False) as archive:
+        cache = archive['cache'].copy()
+    last_key = replace(spec.key, condition='glass_blur-5')
+    last_spec = replace(spec, key=last_key)
+    last_digest = write_shard(folder, last_spec, ids, cache, full, reduced)
+    last_path = folder / last_key.name
+    last_path.write_bytes(last_path.read_bytes() + b'damaged')
+    labels = tmp_path / 'unopened-steward-labels.npz'
+    labels.touch()
+
+    def forbidden_label_read(_):
+        pytest.fail('Labels cannot be touched before the complete matrix passes verification')
+
+    monkeypatch.setattr(analysis, 'file_digest', forbidden_label_read)
+    with pytest.raises(ValueError, match='corrupt'):
+        list(steward_score(folder, {spec.key: spec, last_key: last_spec}, {spec.key: seal, last_key: last_digest},
+                           {('resnet20', 17): (full, reduced)}, labels, '0' * 64))
+
+
+def test_registered_primary_matrix_keeps_pairing_and_excludes_nonprimary_types():
+    rng = np.random.default_rng(309)
+    synthetic = rng.integers(-16, 17, size=(2, 3, 75, 60)) * 4
+    scores = {ShardKey(arch, seed, condition): [
+        {'policies': {'3_benefit': {'correct_q4': 240 + int(delta)}, '3_entropy': {'correct_q4': 240}}}
+        for delta in synthetic[a, s, c]]
+        for a, arch in enumerate(ARCHITECTURES) for s, seed in enumerate(SEEDS)
+        for c, condition in enumerate(CONDITIONS)}
+    primary = analysis.primary_tensor(scores)
+    registered = np.array([c for c, condition in enumerate(CONDITIONS) if condition in PRIMARY])
+    expected = synthetic[:, :, registered, :]
+    np.testing.assert_array_equal(primary, expected)
+    assert len(scores) == 450 and primary.shape == (2, 3, 45, 60)
+    draws = 64
+    bootstrapped = analysis.paired_bootstrap(primary, draws=draws)
+    generator = np.random.Generator(np.random.PCG64(20261211))
+    positions = generator.integers(60, size=(draws, 60))
+    percent = 100 / (4 * CHUNK * 45 * 60)
+    for index, arch in enumerate(ARCHITECTURES):
+        result = bootstrapped['effects'][arch]
+        seed_effects = expected[index].sum(axis=(1, 2)) * percent
+        repeated = [expected[index][:, :, row].sum() * percent / 3 for row in positions]
+        np.testing.assert_allclose(result['seed_pp'], seed_effects, atol=1e-12)
+        np.testing.assert_allclose(result['adjusted_ci97_5'], np.quantile(repeated, [.0125, .9875]), atol=1e-12)
 
 
 def test_resume_training_matches_uninterrupted_and_rejects_foreign_identity(tmp_path):

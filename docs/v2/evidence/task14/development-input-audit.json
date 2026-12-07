@@ -1,0 +1,43 @@
+{
+  "allowed_input_count": 7,
+  "audit_method": "independent CPU SHA-256 split reconstruction from pinned training labels and byte-level checkpoint/notebook checks",
+  "checkpoints": {
+    "mobilenetv2-05-17": {
+      "approval_sha256": "161b4fea9146305b1ffc583ef997cfe6c738879566d7cdbb4cd63a7ef4d14b74",
+      "checkpoint_sha256": "083c16696a635e1f2b9bd6812c6185dc053ef4a02858ba6ffdb414b22afddadc"
+    },
+    "mobilenetv2-05-41": {
+      "approval_sha256": "7bb9c9d2b475beaf2ede6f5d07e8645d68f83e8587a17c14efc02c8a3e62d41d",
+      "checkpoint_sha256": "d4c164d76fe6daac862f913cd401b323dfac4b97805e12dc5a511f0178c2fefa"
+    },
+    "mobilenetv2-05-83": {
+      "approval_sha256": "76a4e534ea95ca64472e9eaf6d7c2549b66bf01b6e51ac15a5dd27ce90ec61dd",
+      "checkpoint_sha256": "997629fabaf10ef25b5314f842e7b8493f35d4eb7b33c61d83fd32e3faacd99c"
+    },
+    "resnet20-17": {
+      "approval_sha256": "2e05783e3545a090405f74152d70af7948f31397e8c1d622b87e0c2f29d05a5b",
+      "checkpoint_sha256": "b234e67453715627d43a6bb656990c8ec18973890f0945b52fc983433e23feab"
+    },
+    "resnet20-41": {
+      "approval_sha256": "9a1ea5669f92cce119ce4d992502a4dbbd3ff46e6a0ab67df8bc65bc79151955",
+      "checkpoint_sha256": "b297731a25dfb72bbe817986260f4cf61d174c6a15b271bda5de1277fc00b65e"
+    },
+    "resnet20-83": {
+      "approval_sha256": "9c098b29282510e555280c80ad867d154cc5e544e79ee5b60fc543cd1bc00cb3",
+      "checkpoint_sha256": "f89bebbe936544948320fb0facd38d9cf8e612e7ce11384205485ed36437398b"
+    }
+  },
+  "development_sha256": "4684291c32b7aa1027e5c670b411fd865ee725a3f8169efec18634c10ffb21b8",
+  "fit_ids": 3500,
+  "fit_per_class": 350,
+  "held_out_ids": 5000,
+  "notebook_cell_sha256": "78a0df598cedbd3d7cf489e1dc73b47ac9b0be26399917151382942f279dbd18",
+  "notebook_version": 2,
+  "overlap": 0,
+  "private_offline_t4": true,
+  "same_pins_notebook_replacement_version": 3,
+  "train_partition_sha256": "90ef922bbb469c50dcf3d4c1f3abc42673aad53f494630e6fb3d0b12f89ede2d",
+  "training_labels_sha256": "9dfee6f275bac0f14e63de8d1091cd1f4487a16d30c6d8726f61d1b8f999c745",
+  "validation_ids": 1500,
+  "validation_per_class": 150
+}

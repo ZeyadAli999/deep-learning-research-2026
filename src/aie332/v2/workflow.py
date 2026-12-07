@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import platform
 from pathlib import Path
 
 import numpy as np
@@ -9,13 +10,13 @@ import torch
 
 from ..checkpoints import load_checkpoint
 from ..model import CifarResNet20
-from ..preflight import runtime, runtime_profile_sha256
-from ..provenance import canonical_json
+from ..provenance import canonical_json, digest
 from ..study import read_json, verified, write_json
 from .analysis import condition_counts, paired_bootstrap, primary_tensor, secondary_summary, steward_score
 from .benefit import Predictor, Scaler
 from .design import ARCHITECTURES, CONDITIONS, SEEDS, VERSION
 from .model import CifarMobileNetV2
+from .pilot_checks import numerical_profile, qualify_cuda, shard_bench
 from .shards import official_specs, predictor_digest, run_condition
 
 
@@ -39,13 +40,7 @@ def frozen_predictors(path: Path, model_lock: dict) -> tuple[Predictor, Predicto
 def worker(args, specs, lock):
     if os.environ.get('CUBLAS_WORKSPACE_CONFIG') != ':4096:8' or not torch.cuda.is_available():
         raise ValueError('Worker requires an approved deterministic Kaggle CUDA runtime')
-    torch.use_deterministic_algorithms(True)
-    torch.backends.cudnn.benchmark = False
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.allow_tf32 = False
-    torch.backends.cuda.matmul.allow_tf32 = False
-    if runtime_profile_sha256(runtime()) != lock.get('runtime_profile_sha256'):
-        raise ValueError('Unapproved execution runtime')
+    qualify_cuda(lock, args.output)
     name = f'{args.architecture}-{args.seed}'
     entry = lock['models'][name]
     state = load_checkpoint(verified(args.checkpoint, entry['checkpoint_sha256']), entry['checkpoint_identity'])
@@ -82,6 +77,13 @@ def steward(args, specs, lock):
     if (approval.get('version') != VERSION or approval.get('scope') != 'v2-locked-scoring'
             or approval.get('eval_lock_sha256') != args.lock_sha or not approval.get('approval_reference')):
         raise ValueError('Missing separate steward scoring approval')
+    torch.set_num_threads(1)
+    profile = numerical_profile({'system': platform.system(), 'python': platform.python_version(),
+                                 'numpy': np.__version__, 'torch': str(torch.__version__)})
+    if digest(profile) != approval.get('steward_runtime_sha256') or platform.system() != 'Linux':
+        raise ValueError('Unapproved Linux steward numerical runtime')
+    if shard_bench(args.output)['array_digest'] != lock.get('replay_array_sha256'):
+        raise ValueError('Steward runtime does not reproduce the pinned array digest')
     frozen = {(a, s): frozen_predictors(args.predictors / f'{a}-{s}.json', lock['models'][f'{a}-{s}'])
               for a in ARCHITECTURES for s in SEEDS}
     sealed = approval['seals']

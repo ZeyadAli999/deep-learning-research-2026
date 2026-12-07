@@ -11,12 +11,14 @@ from ..checkpoints import load_checkpoint
 from ..data import channel_stats
 from ..model import CifarResNet20
 from ..pilot import load_pilot_inputs
-from ..preflight import runtime, runtime_profile_sha256
 from ..study import read_json, verified, write_json
 from .benefit import fit_predictor
 from .design import ARCHITECTURES, SEEDS, VERSION
 from .model import CifarMobileNetV2
 from .pilot import development_views
+from .pilot_checks import qualify_cuda
+from .shards import predictor_digest
+from .benefit import Predictor, Scaler
 
 
 def main() -> None:
@@ -35,16 +37,12 @@ def main() -> None:
         raise ValueError('Missing approved train-only development context')
     if args.output.exists():
         raise FileExistsError(args.output)
-    torch.use_deterministic_algorithms(True)
-    torch.backends.cudnn.benchmark = False
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.allow_tf32 = False
-    torch.backends.cuda.matmul.allow_tf32 = False
-    if runtime_profile_sha256(runtime()) != entry['runtime_profile_sha256']:
-        raise ValueError('Unexpected development runtime')
+    profile, runtime_sha, replay = qualify_cuda(entry, args.output.parent)
     checkpoint = load_checkpoint(verified(args.checkpoint, entry['checkpoint_sha256']), entry['checkpoint_identity'])
     if checkpoint.get('accuracy') is None or checkpoint['identity']['split_sha256'] != entry['split_sha256']:
         raise ValueError('Expected a validation-selected checkpoint on the original split')
+    if entry['architecture'] == 'mobilenetv2-05' and checkpoint['identity'].get('purpose') != 'full-training':
+        raise ValueError('Expected a V2 full-training checkpoint')
     images, labels, split = load_pilot_inputs(args.bundle, entry['train_manifest_sha256'])
     if split.sha256 != entry['split_sha256']:
         raise ValueError('Unexpected training split')
@@ -57,12 +55,19 @@ def main() -> None:
     result = {'version': VERSION, 'development_sha256': partition.sha256,
               'checkpoint_sha256': entry['checkpoint_sha256'], 'approval_sha256': args.approval_sha,
               'forward_wall_seconds': wall, 'actual_forwards': clean.actual_forwards + noisy.actual_forwards,
-              'diagnostics': {}}
+              'warmup_forwards': 640, 'runtime_sha256': runtime_sha, 'replay_array_sha256': replay['array_digest'],
+              'peak_reserved_vram_bytes': torch.cuda.max_memory_reserved(), 'cuda_vram_total_bytes': profile['vram_total_bytes'],
+              'architecture': entry['architecture'], 'seed': entry['seed'], 'diagnostics': {}}
     for name in ('full', 'entropy_only'):
         fit = asdict(fit_predictor(ids, clean.probabilities, noisy.probabilities, labels, partition,
                                    entropy_only=name == 'entropy_only'))
         result[name] = fit.pop('predictor')
         result['diagnostics'][name] = fit
+    def frozen(name):
+        row = dict(result[name])
+        row['scaler'] = Scaler(**row['scaler'])
+        return Predictor(**row)
+    result['predictor_sha256'] = predictor_digest(frozen('full'), frozen('entropy_only'))
     write_json(args.output, result)
 
 
