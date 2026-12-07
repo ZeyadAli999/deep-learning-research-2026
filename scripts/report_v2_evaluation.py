@@ -182,13 +182,14 @@ def figures(output, primary, secondary, gains, reliability, oracle):
 
     fig, axes = plt.subplots(2, 4, figsize=(9.0, 4.35), layout='constrained')
     colors = ('#444444', '#808080', '#17506b', '#237950', '#763983', '#b14f21')
+    markers = ('s', 'x', '^', 'v', '+', 'o')
     for i, arch in enumerate(ARCHITECTURES):
         for j, (group, title) in enumerate(STUDY_GROUPS.items()):
             ax = axes[i, j]
             values = secondary[arch][group]['accuracy_pct']
             for idx, (policy, display) in enumerate(DISPLAY.items()):
                 ax.plot(BUDGETS, [values[f'{b}_{policy}' if b in (2, 3, 4) else f'{b}_fixed']['mean']
-                                 for b in BUDGETS], color=colors[idx], label=display, marker='o', ms=2.5,
+                                 for b in BUDGETS], color=colors[idx], label=display, marker=markers[idx], ms=3,
                         ls=('--' if idx in (1, 3, 4) else '-'), lw=1.2)
             if i == 0:
                 ax.set_title(title)
@@ -209,11 +210,12 @@ def figures(output, primary, secondary, gains, reliability, oracle):
     for i, arch in enumerate(ARCH_NAMES):
         for j, label in enumerate(('Accuracy', 'Helpful flips', 'Harmful flips')):
             ax = axes[i, j]
-            img = ax.imshow(heat[i, j], cmap='RdBu_r', vmin=-bound, vmax=bound, aspect='auto', interpolation='none')
-            ax.set(title=f'{arch} · {label}', xticks=range(5), xticklabels=BUDGETS, xlabel='Severity',
-                   yticks=range(15), yticklabels=[k.replace('_', ' ') for k in types])
+            img = ax.pcolormesh(heat[i, j], cmap='RdBu_r', vmin=-bound, vmax=bound, rasterized=False)
+            ticks = np.arange(15) + .5
+            ax.set(title=f'{label}\n{arch}', xticks=ticks[:5], xticklabels=BUDGETS, xlabel='Severity',
+                   yticks=ticks, yticklabels=[k.replace('_', ' ') for k in types], ylim=(15, 0))
             ax.tick_params(axis='y', length=0, labelsize=7)
-            for line in (2.5, 6.5, 10.5):
+            for line in (3, 7, 11):
                 ax.axhline(line, color='0.25', lw=.55)
     fig.colorbar(img, ax=axes, label='Signed benefit minus entropy (pp)', shrink=.75)
     save(fig, 'corruption-and-flips')
