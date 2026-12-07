@@ -63,17 +63,30 @@ function Wait-ForCompletion([string]$reference) {
     }
 }
 
+function Confirm-VersionAbsent([string]$slug, [int]$version) {
+    $response = & $cli kernels status "$owner/$slug/$version" 2>&1
+    if ($LASTEXITCODE -eq 0) { return $false }
+    $detail = $response -join ' '
+    if ($detail -match '404 Client Error|resource was not found') { return $true }
+    if ($detail -match "Permission 'kernels.get' was denied") {
+        $owned = & $cli kernels list --mine -s $slug --format json --page-size 30
+        if ($LASTEXITCODE -eq 0 -and (($owned -join '') -eq 'Not found')) { return $true }
+    }
+    throw "Kaggle did not establish the absence of $owner/$slug/$version"
+}
+
 function Confirm-Notebook([string]$slug, [string]$path, [int]$cap) {
     $preview = Join-Path $Work "remote-$slug"
-    $saved = & $cli kernels status "$owner/$slug/1" 2>&1
+    $remoteMetadata = Join-Path $preview 'kernel-metadata.json'
+    & $cli kernels pull "$owner/$slug/1" -p $preview -m 2>$null
     if ($LASTEXITCODE -ne 0) {
-        if (($saved -join ' ') -notmatch '404 Client Error|resource was not found') { throw "Could not inspect $slug" }
+        if (!(Confirm-VersionAbsent $slug 1)) { throw "Cannot inspect existing private notebook $slug" }
         & $cli kernels push -p $path --no-run --accelerator NvidiaTeslaT4 --timeout $cap
         if ($LASTEXITCODE -ne 0) { throw "Could not save inactive version for $slug" }
+        & $cli kernels pull "$owner/$slug/1" -p $preview -m
+        if ($LASTEXITCODE -ne 0) { throw "Could not verify remote notebook for $slug" }
     }
-    & $cli kernels pull "$owner/$slug/1" -p $preview -m
-    if ($LASTEXITCODE -ne 0) { throw "Could not verify remote notebook for $slug" }
-    $remote = Get-Content -LiteralPath (Join-Path $preview 'kernel-metadata.json') -Raw | ConvertFrom-Json
+    $remote = Get-Content -LiteralPath $remoteMetadata -Raw | ConvertFrom-Json
     $local = Get-Content -LiteralPath (Join-Path $path 'kernel-metadata.json') -Raw | ConvertFrom-Json
     $localCell = (Get-Content -LiteralPath (Join-Path $path 'run.ipynb') -Raw | ConvertFrom-Json).cells[0].source -join ''
     $remoteCell = (Get-Content -LiteralPath (Join-Path $preview $remote.code_file) -Raw | ConvertFrom-Json).cells[0].source -join ''
@@ -102,8 +115,7 @@ function Start-Steward([bool]$score) {
     $launchPath = Join-Path $launchDir "$slug.json"
     $path = Join-Path $Work $slug
     if (!(Test-Path -LiteralPath $launchPath)) {
-        $priorLaunch = & $cli kernels status $reference 2>&1
-        if ($LASTEXITCODE -eq 0 -or ($priorLaunch -join ' ') -notmatch '404 Client Error|resource was not found') {
+        if (!(Confirm-VersionAbsent $slug 2)) {
             throw "Cannot establish that new version is absent for $slug"
         }
         Confirm-Notebook $slug $path $cap
@@ -130,8 +142,7 @@ function Invoke-Segment([string]$architecture, [int]$seed, [string[]]$selected, 
         $cap = [Math]::Min(720, [Math]::Max(180, 120 + 10 * $selected.Count))
     }
     if (!(Test-Path -LiteralPath $launchPath)) {
-        $priorLaunch = & $cli kernels status $reference 2>&1
-        if ($LASTEXITCODE -eq 0 -or ($priorLaunch -join ' ') -notmatch '404 Client Error|resource was not found') {
+        if (!(Confirm-VersionAbsent $slug 2)) {
             throw "Cannot establish that new version is absent for $slug"
         }
         if ($retry) {
