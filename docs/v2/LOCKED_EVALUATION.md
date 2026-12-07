@@ -1,6 +1,6 @@
 # Task 15 locked evaluation
 
-**State as of December 7, 2026, 03:17 Cairo time:** official inference and scoring are pending. The private offline T4 steward qualification is running after one confirmed cancellation and identical replacement. No target labels have been opened in Task 15, and there are no Task 15 accuracy estimates.
+**State as of December 7, 2026, 03:18 Cairo time:** Phase A passed and the evaluation lock is frozen. Official inference is being staged and scoring remains gated. No target labels have been opened in Task 15, and there are no Task 15 accuracy estimates. [Frozen lock and Phase A evidence](evidence/task15/phase-a.json)
 
 ## Verified inputs
 
@@ -13,7 +13,9 @@
 
 The production source is the Task 14 commit `676d2bbe981c13d0fb08aa7c86e0d03f1f9c4df7`. The scientific protocol, fitted artifacts, and inference/statistical code are the accepted versions. The first CPU-only Kaggle host reported Haswell OpenBLAS and replay digest `26c2c330eefbfdffb5f49142a45910a8be50b5b907d1bff10728686d80c7ae65`. This failed the required exact replay digest `a6839b537c880034937e8c5625b74d1cd0f8ac025a43287e6e907111854a4823`. The T4-backed qualification hides CUDA from the steward process and mounts only the pinned source and offline wheels. Its measured replay and steward profile must pass before freezing the evaluation lock. [Scientific acceptance and gates](https://github.com/ZeyadAli999/deep-learning-research-2026/pull/14#pullrequestreview-6214233451)
 
-Version 2 of the synthetic T4 qualification queued at 02:46 and remained queued at 03:16. Kaggle Active Events stopped the queued session. The CLI confirmed `CANCEL_ACKNOWLEDGED` while the account meter remained at 1.22 hours used. The sole replacement, version 3, preserved the private offline notebook cell, two versioned mounts, accelerator and 240-second cap. It entered `RUNNING` at 03:17. All times are Cairo time.
+Version 2 of the synthetic T4 qualification queued at 02:46 and remained queued at 03:16. Kaggle Active Events stopped the queued session. The CLI confirmed `CANCEL_ACKNOWLEDGED` while the account meter remained at 1.22 hours used. The sole replacement, version 3, preserved the private offline notebook cell, two versioned mounts, accelerator and 240-second cap. It entered `RUNNING` at 03:17 and completed at 03:18. The verified receipt matched the exact synthetic replay digest. The account meter increased by 0.01 hours, or about 0.6 GPU minutes. All times are Cairo time.
+
+The qualified steward profile SHA-256 is `8f6ffe0bc7645edc05f692f924feb153d9e69fe810e5f2f5dbf022522f844508`. It uses Linux, Python 3.13.16, NumPy 2.1.3, SciPy 1.17.1, PyTorch 2.11.0+cu130 and one-thread BLAS on SkylakeX. Evaluation lock SHA-256 `2244d1e37be130e5345f1c38ad9660f263aa3537fae79aa9864f085784d11d62` binds that steward profile, the original approved GPU profile and every model, predictor and staged corruption digest.
 
 The sequential runner checks private offline metadata, input identities, and the GPU meter before each execution. Exact setup and attempted-run identifiers are retained privately. It imports the unchanged condition worker, counts actual image-view forwards via a model hook, and retains sealed conditions across a bounded retry for uncompleted conditions. The registered total for complete caches is 16,200,000 image-view forwards. Logical costs are exactly `120 × budget` passes per chunk per policy, including identity. GPU time for the T4-backed steward jobs counts toward the 90-minute cap even though the steward process is CPU-only.
 
