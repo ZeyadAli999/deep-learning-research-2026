@@ -324,10 +324,16 @@ def write_results(output, primary, secondary, performance, gains, events, oracle
             'five-view cache. The logical policy costs do not measure latency or repeated physical computation.', '']
     if evidence:
         actual, planned = evidence['actual_forwards'], evidence['planned_forwards']
+        measured = evidence.get('gpu_minutes')
+        budget = (f'Kaggle account meters recorded {measured:.1f} GPU minutes'
+                  if measured is not None else
+                  f'The primary Kaggle account recorded {evidence["primary_gpu_minutes"]:.1f} GPU minutes. '
+                  f'Including the collaborator reservation gives a conservative bound of '
+                  f'{evidence["gpu_minutes_upper_bound"]:.1f} GPU minutes')
         out.append(f'The 450 verified condition seals account for {planned:,} cached image-view forwards. The notebook '
                    f'forward hooks recorded {actual:,} actual target forwards, including {actual - planned:,} extra '
-                   f'forwards from incomplete attempts. The Kaggle account meter recorded {evidence["gpu_minutes"]:.1f} '
-                   f'GPU minutes against the 90-minute ceiling. [Execution and integrity evidence](execution.json)')
+                   f'forwards from incomplete attempts. {budget} against the 90-minute ceiling. '
+                   '[Execution and integrity evidence](execution.json)')
         out.append('')
     out += ['## Vector figures', '',
             '- [Registered primary intervals](primary-intervals.pdf)',
@@ -352,8 +358,24 @@ def execution_evidence(scoring, work):
             or matrix['actual_forwards'] < matrix['planned_forwards'] or meter[-1]['stage'] != 'Score'
             or not 0 <= meter[-1]['task_minutes'] <= 90):
         raise ValueError('Execution evidence does not describe this complete scored experiment')
-    return {name: matrix[name] for name in ('lock_sha256', 'seals_sha256', 'planned_forwards', 'actual_forwards', 'segments')} | {
+    evidence = {name: matrix[name] for name in ('lock_sha256', 'seals_sha256', 'planned_forwards', 'actual_forwards', 'segments')} | {
         'independent_replay': proof, 'score_receipt': score, 'gpu_meter': meter, 'gpu_minutes': meter[-1]['task_minutes']}
+    assignment = work / 'collaboration.json'
+    if assignment.is_file():
+        from task15_collaboration import contract, peer_minutes
+
+        registration = contract(assignment)
+        primary_minutes = evidence['gpu_minutes']
+        reservation = registration['peer_reserve_minutes']
+        if meter[-1].get('peer_reserve_minutes') != reservation or primary_minutes + reservation > 90:
+            raise ValueError('Combined reservations exceed the registered GPU ceiling')
+        evidence.update(primary_gpu_minutes=primary_minutes, peer_reserve_minutes=reservation,
+                        gpu_minutes=None, gpu_minutes_upper_bound=primary_minutes + reservation)
+        peer_meter = work / 'peer-gpu-meter.json'
+        if peer_meter.is_file():
+            actual = peer_minutes(peer_meter, registration)
+            evidence.update(peer_gpu_minutes=actual, gpu_minutes=round(primary_minutes + actual, 6))
+    return evidence
 
 
 def main():

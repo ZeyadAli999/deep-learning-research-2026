@@ -17,6 +17,20 @@ $env:BLIS_NUM_THREADS = '1'
 $owner = 'zeyadsaid777'
 $lock = Get-Content -LiteralPath (Join-Path $Work 'pixels/task15-lock.json') -Raw | ConvertFrom-Json
 $conditions = @($lock.images.PSObject.Properties.Name)
+$collaborationPath = Join-Path $Work 'collaboration.json'
+$collaboration = $null
+$peerReserve = 0
+if (Test-Path -LiteralPath $collaborationPath) {
+    $collaboration = Get-Content -LiteralPath $collaborationPath -Raw | ConvertFrom-Json
+    $lockHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $Work 'pixels/task15-lock.json')).Hash.ToLowerInvariant()
+    if ($collaboration.lock_sha256 -cne $lockHash -or $collaboration.primary -cne $owner -or
+        $collaboration.peer -notmatch '^[a-z0-9][a-z0-9_-]{1,49}$' -or $collaboration.peer -eq $owner -or
+        $collaboration.peer_reserve_minutes -ne 34 -or
+        (Compare-Object $collaboration.checkpoints @('mobilenetv2-05-17','mobilenetv2-05-41','mobilenetv2-05-83'))) {
+        throw 'Invalid private collaboration assignment'
+    }
+    $peerReserve = [decimal]$collaboration.peer_reserve_minutes
+}
 $log = Join-Path $Work 'inference-status.log'
 $launchDir = Join-Path $Work 'launch-records'
 New-Item -ItemType Directory -Path $launchDir -Force | Out-Null
@@ -56,11 +70,12 @@ function Check-Budget([int]$seconds, [int]$reserve = $StewardReserveMinutes) {
     $used = ([decimal]$row.Groups[1].Value - $BaselineHours) * 60
     $available = [decimal]$row.Groups[2].Value * 60
     $planned = $seconds / 60 + $reserve
-    if ($used -lt 0 -or $used + $planned + [decimal]0.6 -gt 90 -or $planned + [decimal]0.6 -gt $available) {
+    if ($used -lt 0 -or $used + $peerReserve + $planned + [decimal]0.6 -gt 90 -or $planned + [decimal]0.6 -gt $available) {
         throw "GPU cap would be exceeded. Used $used minutes, next segment and steward reserve $planned minutes."
     }
     [ordered]@{stage=$Stage; checked_at=(Get-Date -Format o); reported_used_hours=[decimal]$row.Groups[1].Value;
-               reported_remaining_hours=[decimal]$row.Groups[2].Value; task_minutes=$used; reserved_minutes=$planned} |
+               reported_remaining_hours=[decimal]$row.Groups[2].Value; task_minutes=$used; reserved_minutes=$planned;
+               peer_reserve_minutes=$peerReserve} |
         ConvertTo-Json -Compress | Add-Content -LiteralPath (Join-Path $Work 'gpu-meter.jsonl') -Encoding utf8
     Status-Record "Meter used $used Task 15 minutes and $available account minutes available"
 }
@@ -227,6 +242,7 @@ try {
         return
     }
     foreach ($architecture in 'resnet20', 'mobilenetv2-05') {
+        if ($collaboration -and $architecture -eq 'mobilenetv2-05') { continue }
         foreach ($seed in 17, 41, 83) {
             $result = @(Invoke-Segment $architecture $seed $conditions 0)[-1]
             if ($result.status -eq 'failed') { throw $result.message }
@@ -238,6 +254,23 @@ try {
                 }
             }
             Status-Record "Verified all sealed conditions for $architecture seed $seed"
+        }
+    }
+    if ($collaboration) {
+        $peerReceipts = @($collaboration.checkpoints | ForEach-Object { Join-Path $Work "segment-receipts/aie332-t15-$_.json" })
+        $missing = @($peerReceipts | Where-Object { !(Test-Path -LiteralPath $_) })
+        while ($missing.Count) {
+            & python (Join-Path $repository 'scripts/task15_collaboration.py') collect $Work --kaggle $cli
+            if ($LASTEXITCODE -ne 0) { throw 'Collaborator retrieval or verification needs attention' }
+            $missing = @($peerReceipts | Where-Object { !(Test-Path -LiteralPath $_) })
+            if ($missing.Count) { Start-Sleep -Seconds 50 }
+        }
+        foreach ($receipt in $peerReceipts) {
+            $row = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+            if ($row.status -ne 'complete' -or $row.seals.PSObject.Properties.Name.Count -ne 75 -or
+                $row.launch.reference -notlike "$($collaboration.peer)/*") {
+                throw 'Collaborator result does not match the frozen assignment'
+            }
         }
     }
     Check-Budget 0

@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Work,
-    [ValidateRange(2,3)][int]$QualificationVersion = 2
+    [ValidateRange(2,3)][int]$QualificationVersion = 2,
+    [int]$CollaborationHandoffFrom
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,6 +17,39 @@ $env:BLIS_NUM_THREADS = '1'
 function Run-Python($script, [string[]]$argv) {
     & python (Join-Path $PSScriptRoot $script) @argv
     if ($LASTEXITCODE -ne 0) { throw "$script failed with exit code $LASTEXITCODE" }
+}
+
+function Receive-CollaborationHandoff {
+    $staged = Join-Path $Work 'collaboration-staged.json'
+    $active = Join-Path $Work 'collaboration.json'
+    if (!(Test-Path -LiteralPath $staged) -or (Test-Path -LiteralPath $active)) {
+        throw 'Expected a staged collaboration assignment and no active assignment'
+    }
+    $legacy = Get-Process -Id $CollaborationHandoffFrom
+    if ($legacy.ProcessName -ne 'pwsh') { throw 'Expected the original PowerShell collector' }
+    $nextOwner = 'aie332-t15-resnet20-83'
+    $peerSlots = 17, 41, 83 | ForEach-Object { "aie332-t15-mobilenetv2-05-$_" }
+    foreach ($slug in @($nextOwner) + @($peerSlots)) {
+        if (Test-Path -LiteralPath (Join-Path $Work "launch-records/$slug.json")) {
+            throw "Original account already reserved $slug"
+        }
+        $status = & $cli kernels status "$owner/$slug/2" 2>&1
+        if ($LASTEXITCODE -eq 0 -or ($status -join ' ') -notmatch '404 Client Error|resource was not found') {
+            throw "Cannot establish the absence of $owner/$slug/2"
+        }
+    }
+    $barrier = Join-Path $Work "launch-records/$nextOwner.json"
+    $marker = @{reference='collaboration-handoff'; previous_collector=$legacy.Id} | ConvertTo-Json -Compress
+    $stream = [IO.File]::Open($barrier, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes($marker)
+        $stream.Write($bytes, 0, $bytes.Length)
+    } finally { $stream.Dispose() }
+    Copy-Item -LiteralPath $staged -Destination $active
+    "Waiting for the original collector $($legacy.Id) to retain the current ResNet-20 session."
+    while (!$legacy.HasExited) { Start-Sleep -Seconds 45 }
+    if ((Get-Content -LiteralPath $barrier -Raw) -cne $marker) { throw 'Collaboration handoff marker changed' }
+    Move-Item -LiteralPath $barrier -Destination (Join-Path $Work 'legacy-collector-handoff.json')
 }
 
 function Confirm-PrivateInput([string]$slug) {
@@ -56,6 +90,7 @@ function Publish-PrivateInput([string]$slug, [string]$folder) {
 
 Push-Location -LiteralPath $repo
 try {
+    if ($CollaborationHandoffFrom) { Receive-CollaborationHandoff }
     $reference = "$owner/aie332-t15-steward-t4host/$QualificationVersion"
     if ($QualificationVersion -eq 3) {
         $original = & $cli kernels status "$owner/aie332-t15-steward-t4host/2"
