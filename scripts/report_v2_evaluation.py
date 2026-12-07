@@ -372,6 +372,8 @@ def execution_evidence(scoring, work):
         evidence.update(primary_gpu_minutes=primary_minutes, peer_reserve_minutes=reservation,
                         gpu_minutes=None, gpu_minutes_upper_bound=primary_minutes + reservation)
         peer_meter = work / 'peer-gpu-meter.json'
+        if not peer_meter.is_file():
+            peer_meter = work / 'peer-package' / 'peer-gpu-meter.json'
         if peer_meter.is_file():
             actual = peer_minutes(peer_meter, registration)
             evidence.update(peer_gpu_minutes=actual, gpu_minutes=round(primary_minutes + actual, 6))
