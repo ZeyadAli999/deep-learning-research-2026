@@ -1,6 +1,6 @@
 # Task 15 locked evaluation
 
-**State as of December 7, 2026, 03:41 Cairo time:** Phase A passed and the evaluation lock is frozen. The private ResNet-20 seed-17 job is queued under the frozen lock. No target labels have been opened in Task 15, and there are no Task 15 accuracy estimates. [Frozen lock and Phase A evidence](evidence/task15/phase-a.json)
+**State as of December 7, 2026, 03:50 Cairo time:** Phase A passed and the evaluation lock is frozen. The private ResNet-20 seed-17 job remains queued under the frozen lock after one same-lock replacement. The runner continues monitoring this submission. There are zero official shards and no Task 15 accuracy estimates. Target labels remain isolated. [Frozen lock and Phase A evidence](evidence/task15/phase-a.json)
 
 ## Verified inputs
 
