@@ -99,6 +99,7 @@ function Confirm-Notebook([string]$slug, [string]$path, [int]$cap) {
         (Compare-Object ($remote.dataset_sources | Sort-Object) ($local.dataset_sources -replace '/1$','' | Sort-Object))) {
         throw "Remote privacy, source or mounts differ for $slug"
     }
+    Wait-ForCompletion "$owner/$slug/1"
 }
 
 function Save-Launch([string]$path, $launch) {
@@ -161,6 +162,13 @@ function Invoke-Segment([string]$architecture, [int]$seed, [string[]]$selected, 
         if ($LASTEXITCODE -ne 0) { throw "Submission outcome is uncertain for $reference" }
     } else {
         $stored = Get-Content -LiteralPath $launchPath -Raw | ConvertFrom-Json
+        if ($stored.reference -eq "$owner/$slug/3" -and $stored.supersedes -eq $reference) {
+            $prior = & $cli kernels status $reference
+            if ($LASTEXITCODE -ne 0 -or "$prior" -notmatch 'KernelWorkerStatus.CANCEL_ACKNOWLEDGED') {
+                throw "Replacement cannot supersede an active or unknown session $reference"
+            }
+            $reference = $stored.reference
+        }
         if ($stored.reference -ne $reference -or (Compare-Object $stored.conditions $selected)) {
             throw "Recorded submission differs from current selection for $slug"
         }
