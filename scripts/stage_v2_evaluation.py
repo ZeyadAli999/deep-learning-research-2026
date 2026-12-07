@@ -301,7 +301,11 @@ def jobs(work, owner, architecture=None, seed=None, conditions=None, retry=0, ca
             if not selected or len(set(selected)) != len(selected) or set(selected) - set(CONDITIONS):
                 raise ValueError('Invalid condition selection')
             suffix = f'-r{retry}' if retry else ''
+            precheck = ('import json,sys; from pathlib import Path; from aie332.v2.pilot_checks import qualify_cuda; '
+                        'qualify_cuda(json.loads(Path(sys.argv[1]).read_bytes()), Path(sys.argv[2]))')
             body = f"""    lock = verified('task15-lock.json', {lock_sha!r})
+    subprocess.run([sys.executable, '-c', {precheck!r}, str(lock), str(root / 'runtime-check')],
+                   env=env, check=True, timeout=90)
     checkpoint = verified({(name + '.ckpt')!r}, {model['checkpoint_sha256']!r})
     predictor = verified({(name + '.json')!r}, {model['predictor_file_sha256']!r})
     try:
