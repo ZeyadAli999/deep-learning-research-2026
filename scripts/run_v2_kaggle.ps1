@@ -1,0 +1,187 @@
+param(
+    [Parameter(Mandatory)][string]$Work,
+    [decimal]$BaselineHours = 1.22,
+    [int]$StewardReserveMinutes = 18,
+    [ValidateSet('Inference','VerifySeals','Score')][string]$Stage = 'Inference'
+)
+
+$ErrorActionPreference = 'Stop'
+$repository = Split-Path $PSScriptRoot -Parent
+$cli = Join-Path (Split-Path $Work -Parent) 'kaggle-cli\Scripts\kaggle.exe'
+$env:PYTHONPATH = Join-Path $repository 'src'
+$env:CUDA_VISIBLE_DEVICES = '-1'
+$env:OMP_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:BLIS_NUM_THREADS = '1'
+$owner = 'zeyadsaid777'
+$lock = Get-Content -LiteralPath (Join-Path $Work 'pixels/task15-lock.json') -Raw | ConvertFrom-Json
+$conditions = @($lock.images.PSObject.Properties.Name)
+$log = Join-Path $Work 'inference-status.log'
+$launchDir = Join-Path $Work 'launch-records'
+New-Item -ItemType Directory -Path $launchDir -Force | Out-Null
+
+function Status-Record([string]$message) {
+    "$(Get-Date -Format o) $message" | Tee-Object -FilePath $log -Append
+}
+
+function Check-Budget([int]$seconds, [int]$reserve = $StewardReserveMinutes) {
+    $quota = & $cli quota
+    if ($LASTEXITCODE -ne 0) { throw 'Kaggle quota unavailable' }
+    $row = ($quota | Select-String '^GPU\s+([0-9.]+)h\s+([0-9.]+)h' | Select-Object -First 1).Matches
+    if (!$row) { throw 'Could not parse account GPU meter' }
+    $used = ([decimal]$row.Groups[1].Value - $BaselineHours) * 60
+    $available = [decimal]$row.Groups[2].Value * 60
+    $planned = $seconds / 60 + $reserve
+    if ($used -lt 0 -or $used + $planned -gt 90 -or $planned -gt $available) {
+        throw "GPU cap would be exceeded. Used $used minutes, next segment and steward reserve $planned minutes."
+    }
+    Status-Record "Meter used $used Task 15 minutes and $available account minutes available"
+}
+
+function Wait-ForCompletion([string]$reference) {
+    $prior = ''
+    $failures = 0
+    while ($true) {
+        $result = & $cli kernels status $reference
+        if ($LASTEXITCODE -ne 0) {
+            $failures++
+            if ($failures -ge 3) { throw "Status endpoint failed three times for $reference" }
+            Start-Sleep -Seconds 40
+            continue
+        }
+        $failures = 0
+        if ($result -ne $prior) {
+            Status-Record $result
+            $prior = $result
+        }
+        if ($result -match 'KernelWorkerStatus.COMPLETE') { return }
+        if ($result -notmatch 'KernelWorkerStatus.(QUEUED|RUNNING)') {
+            throw "Kaggle reports a terminal non-success state for $reference"
+        }
+        Start-Sleep -Seconds 48
+    }
+}
+
+function Confirm-Notebook([string]$slug, [string]$path, [int]$cap) {
+    $preview = Join-Path $Work "remote-$slug"
+    $saved = & $cli kernels status "$owner/$slug/1" 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        if (($saved -join ' ') -notmatch '404 Client Error|resource was not found') { throw "Could not inspect $slug" }
+        & $cli kernels push -p $path --no-run --accelerator NvidiaTeslaT4 --timeout $cap
+        if ($LASTEXITCODE -ne 0) { throw "Could not save inactive version for $slug" }
+    }
+    & $cli kernels pull "$owner/$slug/1" -p $preview -m
+    if ($LASTEXITCODE -ne 0) { throw "Could not verify remote notebook for $slug" }
+    $remote = Get-Content -LiteralPath (Join-Path $preview 'kernel-metadata.json') -Raw | ConvertFrom-Json
+    $local = Get-Content -LiteralPath (Join-Path $path 'kernel-metadata.json') -Raw | ConvertFrom-Json
+    $localCell = (Get-Content -LiteralPath (Join-Path $path 'run.ipynb') -Raw | ConvertFrom-Json).cells[0].source -join ''
+    $remoteCell = (Get-Content -LiteralPath (Join-Path $preview $remote.code_file) -Raw | ConvertFrom-Json).cells[0].source -join ''
+    if (!$remote.is_private -or $remote.enable_internet -or $remote.machine_shape -ne 'NvidiaTeslaT4' -or
+        $remote.kernel_sources.Count -or $remote.model_sources.Count -or $remote.competition_sources.Count -or
+        ($remoteCell -cne $localCell) -or
+        (Compare-Object ($remote.dataset_sources | Sort-Object) ($local.dataset_sources -replace '/1$','' | Sort-Object))) {
+        throw "Remote privacy, source or mounts differ for $slug"
+    }
+}
+
+function Save-Launch([string]$path, $launch) {
+    $stream = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes(($launch | ConvertTo-Json -Compress))
+        $stream.Write($bytes, 0, $bytes.Length)
+    } finally { $stream.Dispose() }
+}
+
+function Start-Steward([bool]$score) {
+    $slug = if ($score) { 'aie332-t15-locked-steward' } else { 'aie332-t15-seal-verifier' }
+    $cap = if ($score) { 660 } else { 420 }
+    $reserve = if ($score) { 0 } else { 11 }
+    $pattern = if ($score) { '^(task15-score-receipt\.json|inference-summary\.json|descriptive-summary\.json|chunk-counts\.jsonl)$' } else { '^task15-verified-matrix\.json$' }
+    $reference = "$owner/$slug/2"
+    $launchPath = Join-Path $launchDir "$slug.json"
+    $path = Join-Path $Work $slug
+    if (!(Test-Path -LiteralPath $launchPath)) {
+        $priorLaunch = & $cli kernels status $reference 2>&1
+        if ($LASTEXITCODE -eq 0 -or ($priorLaunch -join ' ') -notmatch '404 Client Error|resource was not found') {
+            throw "Cannot establish that new version is absent for $slug"
+        }
+        Confirm-Notebook $slug $path $cap
+        Check-Budget $cap $reserve
+        Save-Launch $launchPath ([ordered]@{slug=$slug; reference=$reference; timeout_seconds=$cap; submitted_at=(Get-Date -Format o)})
+        & $cli kernels push -p $path --accelerator NvidiaTeslaT4 --timeout $cap
+        if ($LASTEXITCODE -ne 0) { throw "Submission outcome is uncertain for $reference" }
+    }
+    Wait-ForCompletion $reference
+    & $cli kernels output $reference -p (Join-Path $Work "out-$slug") --file-pattern $pattern --quiet
+    if ($LASTEXITCODE -ne 0) { throw "Could not retrieve $reference" }
+    Check-Budget 0 0
+}
+
+function Invoke-Segment([string]$architecture, [int]$seed, [string[]]$selected, [int]$retry) {
+    $suffix = if ($retry) { "-r$retry" } else { '' }
+    $slug = "aie332-t15-$architecture-$seed$suffix"
+    $path = Join-Path $Work $slug
+    $launchPath = Join-Path $launchDir "$slug.json"
+    $receiptPath = Join-Path $Work "segment-receipts/$slug.json"
+    $reference = "$owner/$slug/2"
+    $cap = 780
+    if ($retry) {
+        $cap = [Math]::Min(720, [Math]::Max(180, 120 + 10 * $selected.Count))
+    }
+    if (!(Test-Path -LiteralPath $launchPath)) {
+        $priorLaunch = & $cli kernels status $reference 2>&1
+        if ($LASTEXITCODE -eq 0 -or ($priorLaunch -join ' ') -notmatch '404 Client Error|resource was not found') {
+            throw "Cannot establish that new version is absent for $slug"
+        }
+        if ($retry) {
+            & python (Join-Path $repository 'scripts/stage_v2_evaluation.py') jobs --work $Work --owner $owner --architecture $architecture --seed $seed --conditions @selected --retry $retry --cap $cap
+            if ($LASTEXITCODE -ne 0) { throw 'Could not stage remaining conditions' }
+        }
+        Confirm-Notebook $slug $path $cap
+        Check-Budget $cap
+        $launch = [ordered]@{slug=$slug; reference=$reference; architecture=$architecture; seed=$seed;
+                            conditions=$selected; timeout_seconds=$cap; submitted_at=(Get-Date -Format o)}
+        Save-Launch $launchPath $launch
+        & $cli kernels push -p $path --accelerator NvidiaTeslaT4 --timeout $cap
+        if ($LASTEXITCODE -ne 0) { throw "Submission outcome is uncertain for $reference" }
+    } else {
+        $stored = Get-Content -LiteralPath $launchPath -Raw | ConvertFrom-Json
+        if ($stored.reference -ne $reference -or (Compare-Object $stored.conditions $selected)) {
+            throw "Recorded submission differs from current selection for $slug"
+        }
+    }
+    Wait-ForCompletion $reference
+    if (!(Test-Path -LiteralPath $receiptPath)) {
+        $out = Join-Path $Work "out-$slug"
+        & $cli kernels output $reference -p $out --page-size 200 --file-pattern '^segment.zip$' --quiet
+        if ($LASTEXITCODE -ne 0) { throw "Could not retrieve $reference" }
+        & python (Join-Path $repository 'scripts/collect_v2_segment.py') --work $Work --launch $launchPath --bundle (Join-Path $out 'segment.zip')
+        if ($LASTEXITCODE -ne 0) { throw "Seal verification failed for $reference" }
+    }
+    $record = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+    $record | Write-Output
+}
+
+Push-Location -LiteralPath $repository
+try {
+    if ($Stage -ne 'Inference') {
+        Start-Steward ($Stage -eq 'Score')
+        return
+    }
+    foreach ($architecture in 'resnet20', 'mobilenetv2-05') {
+        foreach ($seed in 17, 41, 83) {
+            $result = @(Invoke-Segment $architecture $seed $conditions 0)[-1]
+            if ($result.status -eq 'failed') { throw $result.message }
+            if ($result.status -eq 'deadline') {
+                $remaining = @($conditions | Where-Object { "$architecture-$seed--$_.npz" -notin $result.seals.PSObject.Properties.Name })
+                if ($remaining.Count) {
+                    $retry = @(Invoke-Segment $architecture $seed $remaining 1)[-1]
+                    if ($retry.status -ne 'complete') { throw "Bounded recovery is incomplete for $architecture seed $seed" }
+                }
+            }
+            Status-Record "Verified all sealed conditions for $architecture seed $seed"
+        }
+    }
+    Check-Budget 0
+} finally { Pop-Location }
