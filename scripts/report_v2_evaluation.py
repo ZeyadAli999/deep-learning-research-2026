@@ -5,6 +5,7 @@ import csv
 import json
 import math
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -217,7 +218,8 @@ def figures(output, primary, secondary, gains, reliability, oracle):
             ax.tick_params(axis='y', length=0, labelsize=7)
             for line in (3, 7, 11):
                 ax.axhline(line, color='0.25', lw=.55)
-    fig.colorbar(img, ax=axes, label='Signed benefit minus entropy (pp)', shrink=.75)
+    colorbar = fig.colorbar(img, ax=axes, label='Signed benefit minus entropy (pp)', shrink=.75)
+    colorbar.solids.set_rasterized(False)
     save(fig, 'corruption-and-flips')
 
     fig, axes = plt.subplots(2, 2, figsize=(6.8, 4.8), layout='constrained')
@@ -368,16 +370,22 @@ def main():
     if work is None and (args.scoring.parent / 'gpu-meter.jsonl').is_file():
         work = args.scoring.parent
     evidence = execution_evidence(args.scoring, work) if work else None
-    args.output.mkdir(parents=True, exist_ok=False)
-    for name, rows in (('condition-policies', performance), ('condition-contrasts', gains), ('calibration-bins', reliability),
-                       ('calibration-events', events), ('oracle-headroom', oracle)):
-        table(args.output / f'{name}.csv', rows)
-    write_json(args.output / 'primary.json', primary)
-    write_json(args.output / 'secondary.json', secondary)
-    if evidence:
-        write_json(args.output / 'execution.json', evidence)
-    figures(args.output, primary, secondary, gains, reliability, oracle)
-    write_results(args.output, primary, secondary, performance, gains, events, oracle, evidence)
+    if args.output.exists():
+        raise FileExistsError(args.output)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=args.output.parent) as tmp:
+        stage = Path(tmp) / 'aggregate'
+        stage.mkdir()
+        for name, rows in (('condition-policies', performance), ('condition-contrasts', gains), ('calibration-bins', reliability),
+                           ('calibration-events', events), ('oracle-headroom', oracle)):
+            table(stage / f'{name}.csv', rows)
+        write_json(stage / 'primary.json', primary)
+        write_json(stage / 'secondary.json', secondary)
+        if evidence:
+            write_json(stage / 'execution.json', evidence)
+        figures(stage, primary, secondary, gains, reliability, oracle)
+        write_results(stage, primary, secondary, performance, gains, events, oracle, evidence)
+        stage.rename(args.output)
     print('Verified 450 conditions and 27,000 chunks; regenerated registered inference and wrote aggregate evidence.')
 
 
