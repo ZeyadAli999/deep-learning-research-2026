@@ -56,7 +56,7 @@ export function Curve({ cells, scope }: { cells: Cell[]; scope: 'V1' | 'V2' }) {
       {all.filter(g => !hidden.includes(g.id)).map(g => <g key={g.id}>
         {g.points.length > 1 && <polyline fill="none" stroke={g.color} strokeWidth="2.6" strokeLinejoin="round"
           points={g.points.map(p => px(p.b) + ',' + py(p.y)).join(' ')}/>}
-        {g.points.map(p => <circle key={p.b} cx={px(p.b)} cy={py(p.y)} r="4.8" fill={g.color} stroke="white" strokeWidth="1.5" tabIndex={0} aria-label={g.label + ', ' + p.b + ' passes, ' + fmt(p.y, 3) + '%'}>
+        {g.points.filter(p => scope !== 'V2' || g.id === 'fixed' || (p.b !== 1 && p.b !== 5)).map(p => <circle key={p.b} cx={px(p.b)} cy={py(p.y)} r="4.8" fill={g.color} stroke="white" strokeWidth="1.5" tabIndex={0} aria-label={g.label + ', ' + p.b + ' passes, ' + fmt(p.y, 3) + '%'}>
           <title>{g.label} · {p.b} passes/image · {fmt(p.y, 3)}%</title></circle>)}
       </g>)}
     </svg>
@@ -72,32 +72,24 @@ export function Forest({ effects, adjusted }: { effects: Effect[]; adjusted: boo
   return <div className="forest">
     {effects.map(row => {
       const ci = adjusted ? row.adjusted : row.ci;
-      const extent = Math.max(Math.abs(ci[0]), Math.abs(ci[1]), 0.1) * 1.2;
+      const extent = Math.max(...effects.filter(e => e.unit === row.unit).flatMap(e =>
+        [Math.abs(e.estimate), ...(adjusted ? e.adjusted : e.ci).map(Math.abs)]), 0.1) * 1.2;
       const x = (v: number) => 155 + 137*v/extent;
       return <div className="forest-row" key={row.model+row.name}>
         <div><b>{row.name}</b><span>{MODEL[row.model]} · {row.unit}</span></div>
         <svg viewBox="0 0 310 41" role="img" aria-label={signed(row.estimate) + ' ' + row.unit + ', interval ' + ci.map(x => fmt(x,3)).join(' to ')}>
           <line x1="18" x2="292" y1="23" y2="23" className="gridline"/><line x1="155" x2="155" y1="3" y2="36" stroke="#9aaea9" strokeDasharray="3 3"/>
           <line x1={x(ci[0])} x2={x(ci[1])} y1="23" y2="23" stroke="#7654bb" strokeWidth="3"/>
-          {ci.map(v => <line key={v} x1={x(v)} x2={x(v)} y1="17" y2="29" stroke="#7654bb" strokeWidth="2"/>)}
+          {ci.map((v, i) => <line key={i} x1={x(v)} x2={x(v)} y1="17" y2="29" stroke="#7654bb" strokeWidth="2"/>)}
           <circle cx={x(row.estimate)} cy="23" r="5" fill="#7654bb" stroke="#fff"><title>{signed(row.estimate,3)} [{ci.map(v=>fmt(v,3)).join(', ')}] {row.unit}</title></circle>
         </svg>
         <div className="mono">{signed(row.estimate,3)} <small>[{ci.map(v=>fmt(v,3)).join(', ')}]</small></div>
+        <div className="forest-seeds"><span>Sample SD {fmt(row.sd, 3)} {row.unit}</span>
+          {row.seeds.map((value, i) => <span key={i}>Seed {[17,41,83][i]} <b>{signed(value,3)}</b></span>)}</div>
       </div>;
     })}
-    <p className="footnote"><CircleHelp size={14}/> {adjusted ? 'Bonferroni-adjusted 97.5% intervals' : 'Unadjusted 95% intervals'} from the registered paired chunk bootstrap.</p>
+    <p className="footnote"><CircleHelp size={14}/> {adjusted ? 'Bonferroni-adjusted 97.5% intervals' : 'Unadjusted 95% intervals'} from the paired chunk bootstrap, conditional on the fitted models and registered conditions. Sample SD describes variation across the three training seeds.</p>
   </div>;
-}
-
-export function EffectMini({ data }: {data: Effect}) {
-  const max = Math.max(Math.abs(data.adjusted[0]), Math.abs(data.adjusted[1]))*1.12;
-  const x = (v: number) => 14 + (v / max) * 179;
-  return <svg className="effect-mini" viewBox="0 0 208 36" role="img" aria-label={data.name + ', adjusted confidence interval'}>
-    <line x1="14" x2="194" y1="16" y2="16" stroke="#e8e6ef" strokeWidth="6" strokeLinecap="round"/>
-    <line x1={x(data.adjusted[0])} x2={x(data.adjusted[1])} y1="16" y2="16" stroke="#8a6ac7" strokeWidth="6" strokeLinecap="round"/>
-    <circle cx={x(data.estimate)} cy="16" r="5" fill="#6744aa" stroke="white"><title>{signed(data.estimate,3)} {data.unit}</title></circle>
-    <text x="13" y="34" className="axis">0</text><text x="194" y="34" className="axis" textAnchor="end">{fmt(max)} {data.unit}</text>
-  </svg>;
 }
 
 export function Gate({ done }: {done: boolean}) {

@@ -182,3 +182,31 @@ table{border-collapse:collapse;width:100%;text-align:left}
 /* Keep the overview's first charts legible within a standard desktop viewport. */
 @media(min-width:981px){.timeline th,.timeline td{padding-block:3px}.timeline thead th{padding-block:7px}.metric{min-height:164px}.feed-item{padding-block:9px}.feed-heading{letter-spacing:.075em}.metrics .shards span{height:2px}}
 @media(min-width:1600px){.metric{min-height:174px}}
+
+/* The overview puts the research question before operational evidence. */
+:root{--muted:#4c6059;--quiet:#536b63}
+.research-intro{background:#fff;border:1px solid var(--line);border-top:3px solid #117b70;border-radius:8px;padding:20px 22px;margin-bottom:12px}
+.study-kicker{color:#17675e;font-size:11px;font-weight:700;letter-spacing:.055em;margin-bottom:6px}
+.research-intro h2{font-size:clamp(23px,2.25vw,36px);line-height:1.12;letter-spacing:-.04em;font-weight:760}
+.research-subtitle{font-size:14px;color:var(--muted);margin-top:6px}
+.study-path{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:16px 12px}
+.study-path button{display:grid;grid-template-columns:minmax(0,1fr) 16px;text-align:left;gap:3px 10px;padding:11px 12px;background:#f3f8f6;border:1px solid #d9e9e4;border-radius:6px}
+.study-path button:nth-child(2){background:#f5f2fb;border-color:#e6ddf3}
+.study-path button:hover{border-color:#7ba89d}
+.study-path button span,.study-path button b,.study-path button small{grid-column:1}
+.study-path button span{font-size:10px;color:#14665c;font-weight:690}.study-path button:nth-child(2) span{color:#63459f}
+.study-path button b{font-size:14px}.study-path button small,.synthesis,.method-caption{font-size:12px;color:var(--muted);line-height:1.5}
+.study-path button svg{grid-column:2;grid-row:2;color:#25695f}
+.scope-section{margin-top:12px;min-width:0}.scope-section + .scope-section{padding-top:12px;border-top:1px solid var(--line)}
+.scope-section h3{font-size:12px;margin:0 0 8px;color:var(--muted);font-weight:650}
+.pending-row,.metric-effect{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.pending-row span,.metric-effect small{color:var(--muted)}.metric-effect small{flex-basis:100%}
+.metric-pending{margin-block:5px}.metric-note{line-height:1.45}
+.forest-seeds{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--muted)}
+.runtime-accounting{display:grid;gap:4px;font-size:12px}.runtime-accounting div{display:flex;justify-content:space-between;gap:10px}.runtime-accounting dd{margin:0;font-weight:650;text-align:right}
+.threshold-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.threshold-grid div{display:grid;border:1px solid var(--line);border-radius:6px;padding:9px}.threshold-grid small{color:var(--muted)}
+.timeline tbody td{border-left:1px solid #eaf0ee}.timeline tbody .phase{min-height:24px}
+.feed-item b{font-size:12px}.feed-item>span:nth-child(2) span{font-size:11px}.feed-item small,.activity-foot span{font-size:10px}
+.method-caption{margin:8px 0 10px}
+@media(max-width:690px){.research-intro{padding:14px}.study-path{grid-template-columns:1fr;gap:7px;margin-block:12px}.header-actions button{min-height:35px}.scope-section h3{line-height:1.5}}
+.primary-scope{margin-top:12px;font-size:12px;color:var(--muted)}.primary-scope summary{cursor:pointer;font-weight:650}.primary-scope p{margin-top:5px;max-width:68ch}.primary-scope summary:focus-visible{outline:2px solid #2b7fdf}

@@ -14,15 +14,16 @@ export type Effect = {
   seeds: number[]; ci: [number, number]; adjusted: [number, number];
 };
 export type Results = { cells: Cell[]; effects: Effect[] };
+export type ReviewedResults = Results & { reviewedAt: string; manifestSha: string };
 export type Stage = { model: Model; seed: Seed; status: Status };
 export type Snapshot = {
   schema: 1; snapshot: string; lock: string; seeds: Seed[]; families: Record<Family, string[]>;
-  v1: Results; v2: Results | null; stages: Stage[]; gpuMinutes: number | null; gpuUpperBound: number | null; v1ActualForwards: number;
-  v2ActualForwards: number; queueObserved: boolean;
-  runtime: { seconds: number; gpu: string; peakMiB: number; date: string };
+  v1: Results; v2: ReviewedResults | null; stages: Stage[]; gpuMinutes: number | null; gpuUpperBound: number | null; v1ActualForwards: number;
+  v2ActualForwards: number;
+  runtime: { seconds: number; gpu: string; peakMiB: number; date: string; queueSeconds: number };
 };
-export type Filters = { model: Scope; seed: Seed | 'all'; budget: Budget | 'all'; family: Family | 'all' };
-export const DEFAULT: Filters = { model: 'all', seed: 'all', budget: 'all', family: 'all' };
+export type Filters = { model: Scope; seed: Seed | 'all'; budget: Budget; family: Family | 'all' };
+export const DEFAULT: Filters = { model: 'all', seed: 'all', budget: 3, family: 'all' };
 export const MODEL: Record<Model, string> = { resnet20: 'ResNet-20', 'mobilenetv2-05': 'MobileNetV2-0.5' };
 export const POLICY: Record<string, string> = {
   identity: 'Identity', fixed_three: 'Fixed-three', fixed_five: 'Fixed-five', entropy_rank: 'Entropy rank',
@@ -46,6 +47,9 @@ export function snapshot(value: unknown): Snapshot {
       !input.families || Object.values(input.families).flat().length !== 15 || !input.runtime) {
     throw new Error('The local research snapshot is missing or incompatible.');
   }
+  if (input.v2 !== null && (!input.v2 || !/^[0-9a-f]{64}$/.test(input.v2.manifestSha) ||
+      !Number.isFinite(Date.parse(input.v2.reviewedAt)) || input.v2.cells?.length !== 9900 ||
+      input.v2.effects?.length !== 2)) throw new Error('The reviewed V2 dashboard snapshot is invalid.');
   return input;
 }
 
@@ -54,7 +58,7 @@ export function selectCells(data: Snapshot, version: Version, filters: Filters, 
   return (results?.cells || []).filter((row) =>
     (filters.model === 'all' || filters.model === row.model) &&
     (filters.seed === 'all' || filters.seed === row.seed) &&
-    (ignoreBudget || filters.budget === 'all' || filters.budget === row.passes) &&
+    (ignoreBudget || filters.budget === row.passes) &&
     (filters.family === 'all' || data.families[filters.family].includes(row.corruption)));
 }
 
@@ -68,11 +72,18 @@ export function coverage(data: Snapshot, filters: Filters) {
 }
 
 export function policySummary(cells: Cell[]) {
-  return Array.from(new Set(cells.map((r) => r.policy))).map((policy) => {
-    const rows = cells.filter((r) => r.policy === policy);
-    return { policy, accuracy: mean(rows.map((r) => r.accuracy))!, passes: mean(rows.map((r) => r.passes))!,
-      helpful: mean(rows.map((r) => r.helpful))!, harmful: mean(rows.map((r) => r.harmful))!,
-      deviation: mean(rows.map((r) => r.deviation))!, n: rows.length };
+  const groups = new Map<string, Cell[]>();
+  for (const row of cells) {
+    const key = JSON.stringify([row.model, row.passes, row.policy]);
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  }
+  return Array.from(groups.values(), (rows) => {
+    const {model, policy, passes} = rows[0];
+    return {model, policy, passes, accuracy: mean(rows.map(r => r.accuracy))!,
+      helpful: mean(rows.map(r => r.helpful))!, harmful: mean(rows.map(r => r.harmful))!,
+      deviation: mean(rows.map(r => r.deviation))!, n: rows.length};
   });
 }
 

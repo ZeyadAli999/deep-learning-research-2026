@@ -17,13 +17,13 @@ export function Legend({ items }: {items: [string, string][]}) {
 
 export function Timeline({ stages, version, scored, onSelect }: {stages: Stage[]; version: Version; scored: boolean; onSelect: (r: Stage) => void}) {
   return <div className="timeline-scroll"><table className="timeline">
-    <thead><tr><th>Checkpoint</th><th>Frozen</th><th>Kaggle</th><th>Shards</th><th>Steward</th></tr></thead>
+    <thead><tr><th>Checkpoint</th><th>Frozen</th><th>Execution</th><th>Shards</th><th>Steward</th></tr></thead>
     <tbody>{stages.map(row => {
       const verified = row.status === 'verified';
       const queued = row.status === 'queued';
       const stages = [
         {name: 'Pinned', color: 'blue'},
-        {name: verified ? 'Complete' : queued ? 'Queued' : 'Awaiting slot', color: verified ? 'teal' : queued ? 'amber' : ''},
+        {name: verified ? 'Complete' : queued ? 'Queued' : 'Unreported', color: verified ? 'teal' : queued ? 'amber' : ''},
         {name: verified ? (version === 'V1' ? '8 / 8 seals' : '75 / 75 seals') : 'Pending', color: verified ? 'teal' : ''},
         {name: scored ? 'Scored' : 'Locked', color: scored ? 'violet' : ''},
       ];
@@ -35,10 +35,11 @@ export function Timeline({ stages, version, scored, onSelect }: {stages: Stage[]
   </table></div>;
 }
 
-export function Heatmap({ snapshot, cells, version, family }: {snapshot: Snapshot; cells: Cell[]; version: Version; family: Filters['family']}) {
-  const [policy, setPolicy] = useState(version === 'V1' ? 'entropy_rank' : 'benefit');
+export function Heatmap({ snapshot, cells, version, family, budget }: {snapshot: Snapshot; cells: Cell[]; version: Version; family: Filters['family']; budget: Budget}) {
+  const [policy, setPolicy] = useState(version === 'V1' ? (budget === 3 ? 'entropy_rank' : budget === 5 ? 'fixed_five' : 'identity') : (budget === 1 || budget === 5 ? 'fixed' : 'benefit'));
   const [focus, setFocus] = useState('');
-  const methods = version === 'V1' ? ['entropy_rank','random_expected','fixed_three','identity','clean_cutoff','noise_cutoff','fixed_five'] : V2_POLICIES;
+  const methods = version === 'V1' ? ({1:['identity'],3:['fixed_three','entropy_rank','random_expected'],5:['fixed_five']}[budget as 1|3|5])
+    : budget === 1 || budget === 5 ? ['fixed'] : budget === 3 ? V2_POLICIES : V2_POLICIES.slice(0,6);
   const families = Object.entries(snapshot.families).filter(([key]) => family === 'all' || key === family);
   const filtered = cells.filter(r => r.policy === policy);
   const typeOrder = families.flatMap(([group, values]) => values.map((type, i) => ({ group, type, first: !i })));
@@ -54,9 +55,9 @@ export function Heatmap({ snapshot, cells, version, family }: {snapshot: Snapsho
           const value = mean(filtered.filter(r => r.corruption === type && r.severity === severity).map(r => r.accuracy));
           const key = type+'-'+severity;
           return <td key={severity}><button title={human(type)+ ' severity '+ severity + (value === null ? ' · no scored value' : ' · '+fmt(value,2)+'%')}
-            aria-label={human(type)+' severity '+severity} aria-pressed={focus===key} className={value===null ? 'no-value' : ''}
+            aria-label={human(type)+' severity '+severity+(value === null ? ' · unavailable' : ' · '+fmt(value,1)+'% accuracy')} aria-pressed={focus===key} className={value===null ? 'no-value' : ''}
             style={value === null ? undefined : {backgroundColor: 'rgba(19, 127, 115, '+Math.max(0.10, (value-43)/75)+')'}}
-            onClick={() => setFocus(key)}>{value === null ? '–' : fmt(value,1)}</button></td>;
+            disabled={value === null} onClick={() => setFocus(key)}>{value === null ? '–' : fmt(value,1)}</button></td>;
         })}</tr>)}
     </tbody></table></div>
     {focus && <div className="drill" role="status"><b>{human(focus.replace('-', ' · severity '))}</b>
@@ -79,7 +80,7 @@ export function Policies({ rows, version, onPolicy }: {rows: SummaryRow[]; versi
   return <div className="table-scroll"><table className="scores"><thead><tr>{fields.map(([key,label]) =>
     <th key={key} aria-sort={sort.key===key ? (sort.desc?'descending':'ascending') : 'none'}><button onClick={() =>
       setSort(prev => ({key,desc:prev.key===key ? !prev.desc : key!=='policy'}))}>{label}<ArrowDownUp size={11}/></button></th>)}</tr></thead>
-    <tbody>{ordered.map(row => <tr key={row.policy}><th>{onPolicy ? <button className="plain-link" onClick={() => onPolicy(row.policy)}>{POLICY[row.policy] || row.policy}</button> : POLICY[row.policy] || row.policy}</th>
+    <tbody>{ordered.map(row => <tr key={row.model+row.passes+row.policy}><th>{onPolicy ? <button className="plain-link" onClick={() => onPolicy(row.policy)}>{POLICY[row.policy] || row.policy}</button> : POLICY[row.policy] || row.policy}</th>
       <td>{fmt(row.accuracy,3)}%</td><td>{fmt(row.passes)}</td><td>{fmt(row.helpful)}%</td><td>{fmt(row.harmful)}%</td><td>{fmt(row.deviation)}</td></tr>)}</tbody>
   </table></div>;
 }
@@ -102,7 +103,8 @@ export function Demo({ initial }: {initial: Budget}) {
   return <Card title="Exact-budget allocation" detail="The same 12 synthetic examples pass through both ranking policies." extra={<Tag tone="violet">Synthetic demo</Tag>}>
     <div className="demo-top"><div className="segmented" aria-label="Demo passes per image">{V2_BUDGETS.map(b =>
       <button aria-pressed={budget===b} key={b} onClick={()=>setBudget(b)}>{b}×</button>)}</div>
-      <span><b>{entropy.total} / {benefit.total}</b> logical passes · {entropy.slots} expanded per policy</span></div>
+      <span><b>{120*budget} logical passes</b> · {30*(budget-1)} of 120 images upgraded</span></div>
+    <p className="method-caption">Each image starts with identity. An upgrade adds a horizontal flip and three two-pixel shifts. Entropy ranks uncertainty. Signed benefit estimates P(help) minus P(harm) from identity-view entropy, maximum probability, the top-two margin, and predicted class. An upgrade helps when it corrects an error and harms when it introduces one. The 12 examples below illustrate how the same quota can go to different images.</p>
     <div className="demo-grid"><div><b><i className="blue"/>Entropy rank</b><div>{SIM.map(row=><span title={'Image '+row.id+(entropy.selected.has(row.id)?' expanded':' identity only')} key={row.id} className={entropy.selected.has(row.id)?'blue':''}>{row.id}</span>)}</div></div>
       <div><b><i className="teal"/>Signed benefit</b><div>{SIM.map(row=><span title={'Image '+row.id+(benefit.selected.has(row.id)?' expanded':' identity only')} key={row.id} className={benefit.selected.has(row.id)?'teal':''}>{row.id}</span>)}</div></div></div>
     <div className="table-scroll"><table className="scores"><thead><tr>
@@ -115,11 +117,14 @@ export function Demo({ initial }: {initial: Budget}) {
 }
 
 export function Runtime({ snapshot }: {snapshot: Snapshot}) {
-  return <Card title="Measured runtime" detail="V2 ResNet-20 · seed 17 · completed Kaggle segment" extra={<Tag tone="teal">Verified receipt</Tag>}>
+  return <Card title="Shared-cache execution" detail={'Kaggle verification receipt · ResNet-20 seed 17 · '+new Date(snapshot.runtime.date).toLocaleString('en-GB',{timeZone:'Africa/Cairo'})+' Cairo'} extra={<Tag tone="teal">Verified receipt</Tag>}>
     <div className="runtime-grid"><div><Clock3 size={18}/><b>{fmt(snapshot.runtime.seconds,1)} s</b><span>Worker wall time</span></div>
       <div><Database size={18}/><b>{count(snapshot.runtime.peakMiB)} MiB</b><span>Peak reserved VRAM</span></div>
       <div><Zap size={18}/><b>{snapshot.runtime.gpu}</b><span>Accelerator</span></div></div>
-    <p className="footnote">Observed segment measurements exclude queue time. Logical policy costs do not represent per-policy latency.</p>
+    <dl className="runtime-accounting"><div><dt>Submission to first observed running state</dt><dd>{fmt(snapshot.runtime.queueSeconds/3600,2)} h</dd></div>
+      <div><dt>Task 15 account-meter delta at the receipt</dt><dd>9.6 GPU min</dd></div>
+      <div><dt>Actual shared-cache image-view forwards</dt><dd>2,700,000</dd></div></dl>
+    <p className="footnote">An online policy latency or energy benchmark is unavailable. Logical passes count views an allocation would use.</p>
     <a className="plain-link inline-link" href={REPO+'docs/v2/evidence/task15/resnet20-17-verified.json'} target="_blank" rel="noreferrer">Open verification receipt <ExternalLink size={13}/></a>
   </Card>;
 }

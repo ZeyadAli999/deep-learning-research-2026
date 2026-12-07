@@ -1,8 +1,12 @@
 """Build a dashboard snapshot from allowlisted aggregate research artifacts."""
 import argparse
 import csv
+import hashlib
 import json
 import math
+import re
+import statistics
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,7 +30,13 @@ def read_json(path):
 
 def rows(directory, name):
     with (directory / f"{name}.csv").open(encoding="utf-8-sig", newline="") as stream:
-        return list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        require(reader.fieldnames and len(reader.fieldnames) == len(set(reader.fieldnames)),
+                f"Missing or duplicate CSV columns: {name}")
+        result = list(reader)
+        require(all(None not in row and None not in row.values() for row in result),
+                f"Malformed CSV row: {name}")
+        return result
 
 
 def effect(name, model, unit, estimate, sd, seeds, ci, adjusted):
@@ -55,49 +65,148 @@ def v1_data():
     return dict(cells=cells, effects=effects)
 
 
-def v2_data(directory, lock):
-    if not directory:
-        return None
+RELEASE_FILES = {"execution.json", "primary.json", "condition-policies.csv"}
+NEW_TYPES = set().union(*FAMILIES.values()) - set(V1_TYPES) - {"gaussian_noise", "shot_noise"}
+FORWARDS = 16_200_000
+
+
+def sha(value):
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def approved_release(directory, phase, manifest, trusted_sha):
+    require(manifest is not None and sha(trusted_sha),
+            "V2 import requires a reviewed manifest and an independently obtained SHA-256")
+    payload = manifest.read_bytes()
+    require(hashlib.sha256(payload).hexdigest() == trusted_sha, "Untrusted release manifest digest")
+    approval = json.loads(payload)
+    require(approval["schema"] == 1 and approval["scope"] == "task15-reviewed-official-steward-aggregates"
+            and approval["lock_sha256"] == phase["lock_sha256"], "Release is outside the official Task 15 scope")
+    stamp = datetime.fromisoformat(approval["reviewed_at"])
+    require(stamp.utcoffset() is not None, "Release review timestamp needs a timezone")
+    files = approval["files"]
+    require(set(files) == RELEASE_FILES, "Unexpected release manifest file set")
+    for name, expected in files.items():
+        require(sha(expected) and hashlib.sha256((directory / name).read_bytes()).hexdigest() == expected,
+                f"Reviewed file digest mismatch: {name}")
+    return approval
+
+
+def validated_v2(directory, phase):
     evidence = read_json(directory / "execution.json")
-    if (evidence["lock_sha256"], evidence["independent_replay"]["conditions_verified"],
-            evidence["planned_forwards"]) != (lock, 450, 16_200_000):
-        raise ValueError("V2 requires a verified full-matrix execution receipt")
-    cells, identities = [], set()
+    replay = evidence["independent_replay"]
+    score = evidence["score_receipt"]
+    lock, pinned = phase["lock_sha256"], phase["lock"]
+    require(evidence["lock_sha256"] == replay["lock_sha256"] == score["lock_sha256"] == lock
+            and replay["version"] == pinned["version"]
+            and replay["scope"] == "v2-independent-unlabeled-replay"
+            and replay["conditions_verified"] == 450
+            and replay["forwards_verified"] == evidence["planned_forwards"] == FORWARDS
+            and replay["seals_sha256"] == evidence["seals_sha256"] and sha(replay["seals_sha256"])
+            and sha(replay["matrix_sha256"]) and sha(score["approval_sha256"]) and sha(score["label_sha256"])
+            and replay["profile_sha256"] == pinned["steward_runtime_sha256"]
+            and replay["replay_sha256"] == pinned["replay_array_sha256"]
+            and replay["ids_sha256"] == pinned["ids_sha256"],
+            "V2 requires a verified full-matrix execution receipt bound to the registered steward")
+    outputs = score["outputs"]
+    require(set(outputs) == {"inference-summary.json", "descriptive-summary.json", "chunk-counts.jsonl"}
+            and all(sha(value) for value in outputs.values())
+            and hashlib.sha256((directory / "primary.json").read_bytes()).hexdigest() == outputs["inference-summary.json"],
+            "Primary results do not match the steward score receipt")
+    actual = evidence["actual_forwards"]
+    require(type(actual) is int and actual >= FORWARDS, "Invalid cache forward accounting")
+    segments = evidence["segments"]
+    condition_counts = {(m, s): 0 for m in MODELS for s in SEEDS}
+    accounted = 0
+    for reference, segment in segments.items():
+        match = re.fullmatch(r"[a-zA-Z0-9_-]+/aie332-t15-(resnet20|mobilenetv2-05)-(17|41|83)(?:-r1)?/[1-9][0-9]*", reference)
+        runtime = segment["runtime"]
+        require(match is not None and segment["status"] in {"complete", "deadline"}
+                and sha(segment["bundle_sha256"]) and segment["bundle_bytes"] > 0
+                and math.isfinite(segment["seconds"]) and segment["seconds"] > 0
+                and runtime["profile_sha256"] == pinned["runtime_profile_sha256"]
+                and runtime["synthetic_replay_sha256"] == pinned["replay_array_sha256"],
+                "Invalid segment receipt identity or runtime")
+        sealed, forwards = segment["sealed_conditions"], segment["actual_forwards"]
+        require(type(sealed) is int and 0 <= sealed <= 75 and type(forwards) is int
+                and forwards >= sealed * 36_000, "Invalid segment accounting")
+        condition_counts[match[1], int(match[2])] += sealed
+        accounted += forwards
+    require(set(condition_counts.values()) == {75} and accounted == actual, "Incomplete six-checkpoint segment coverage")
+    gpu, upper = evidence.get("gpu_minutes"), evidence.get("gpu_minutes_upper_bound")
+    require((gpu is not None or upper is not None) and all(
+        type(v) in (int, float) and 0 <= v <= 90 for v in (gpu, upper) if v is not None)
+        and (gpu is None or upper is None or gpu <= upper), "Invalid GPU accounting")
+    cells = {}
     for row in rows(directory, "condition-policies"):
-        model, seed, corruption, severity, policy = (row[name] for name in
-            ("architecture", "seed", "corruption", "severity", "policy"))
-        budget, seed, severity = int(row["budget"]), int(seed), int(severity)
-        identity = model, seed, corruption, severity, budget, policy
-        if identity in identities or float(row["budget_deviation"]) or float(row["max_abs_chunk_deviation"]):
-            raise ValueError("Duplicate or unmatched V2 policy cell")
-        if row["images"] != "7200" or int(row["logical_passes"]) != 7200 * budget:
-            raise ValueError("Unexpected logical budget or denominator")
-        identities.add(identity)
-        cells.append(dict(model=model, seed=seed, corruption=corruption, severity=severity, policy=policy,
-                          passes=budget, accuracy=float(row["accuracy_pct"]), helpful=float(row["helpful_pct"]),
-                          harmful=float(row["harmful_pct"]), deviation=0))
-    conditions = {kind for kinds in FAMILIES.values() for kind in kinds}
-    expected = {(m, s, c, v, b) for m in MODELS for s in SEEDS for c in conditions
-                for v in range(1, 6) for b in range(1, 6)}
-    if {key[:5] for key in identities} != expected or any(not math.isfinite(cell["accuracy"]) for cell in cells):
-        raise ValueError("V2 aggregate coverage is incomplete")
-    registered = {(*key, policy) for key in expected for policy in (
-        ("fixed",) if key[-1] in (1, 5) else V2_POLICIES if key[-1] == 3 else V2_POLICIES[:6])}
-    if identities != registered:
-        raise ValueError("V2 aggregate policy grid differs from the registration")
-    primary = read_json(directory / "primary.json")["effects"]
-    effects = [effect("Signed benefit − entropy rank", model, "pp", primary[model]["mean_pp"],
-                      primary[model]["sample_sd_pp"], primary[model]["seed_pp"], primary[model]["ci95"],
-                      primary[model]["adjusted_ci97_5"]) for model in MODELS]
-    return dict(cells=cells, effects=effects, actualForwards=evidence["actual_forwards"],
-                gpuMinutes=evidence.get("gpu_minutes"), gpuUpperBound=evidence.get("gpu_minutes_upper_bound"))
+        m, c, policy = row["architecture"], row["corruption"], row["policy"]
+        s, v, b = (int(row[key]) for key in ("seed", "severity", "budget"))
+        key = m, s, c, v, b, policy
+        require(key not in cells and float(row["budget_deviation"]) == 0 and float(row["max_abs_chunk_deviation"]) == 0,
+                "Duplicate or unmatched V2 policy cell")
+        require(row["images"] == "7200" and int(row["logical_passes"]) == 7200 * b,
+                "Unexpected logical budget or denominator")
+        accuracy, helpful, harmful = (float(row[name]) for name in ("accuracy_pct", "helpful_pct", "harmful_pct"))
+        require(all(0 <= value <= 100 for value in (accuracy, helpful, harmful))
+                and helpful <= accuracy and harmful <= 100 - accuracy + 1e-10,
+                "Invalid V2 accuracy or flip rate")
+        for name, pct in zip(("correct_q4", "helpful_q4", "harmful_q4"), (accuracy, helpful, harmful)):
+            require(math.isclose(int(row[name]) / 288, pct, abs_tol=1e-10),
+                    "V2 percentages must match the steward counts")
+        family = next((name.lower() for name, types in FAMILIES.items() if c in types), None)
+        stratum = "v1_types" if c in V1_TYPES else "new" if c in NEW_TYPES else "source"
+        require(row["family"] == family and row["stratum"] == stratum, "Invalid V2 condition classification")
+        cells[key] = dict(model=m, seed=s, corruption=c, severity=v, policy=policy,
+                          passes=b, accuracy=accuracy, helpful=helpful, harmful=harmful, deviation=0)
+    registered = {(m, s, c, v, b, policy) for m in MODELS for s in SEEDS
+                  for ts in FAMILIES.values() for c in ts for v in range(1, 6) for b in range(1, 6)
+                  for policy in (("fixed",) if b in (1, 5) else V2_POLICIES if b == 3 else V2_POLICIES[:6])}
+    require(cells.keys() == registered, "V2 aggregate policy grid differs from the registration")
+    for (m, s, c, v, _, _), cell in cells.items():
+        identity = cells[m, s, c, v, 1, "fixed"]["accuracy"]
+        require(math.isclose(identity + cell["helpful"] - cell["harmful"], cell["accuracy"], abs_tol=1e-10),
+                "Help minus harm must equal accuracy change from identity")
+
+    primary = read_json(directory / "primary.json")
+    require(set(primary["effects"]) == set(MODELS), "Expected both registered architecture effects")
+    effects = []
+    for m in MODELS:
+        row = primary["effects"][m]
+        seeds, ci, adj = (row[name] for name in ("seed_pp", "ci95", "adjusted_ci97_5"))
+        expected = [statistics.mean(cells[m, s, c, v, 3, "benefit"]["accuracy"]
+                                   - cells[m, s, c, v, 3, "entropy"]["accuracy"]
+                                   for c in NEW_TYPES for v in range(1, 6)) for s in SEEDS]
+        require(len(seeds) == 3 and len(ci) == len(adj) == 2
+                and all(type(x) in (int, float) and -100 <= x <= 100 for x in (*seeds, *ci, *adj))
+                and adj[0] <= ci[0] <= ci[1] <= adj[1]
+                and all(math.isclose(x, y, abs_tol=1e-8) for x, y in zip(seeds, expected))
+                and math.isclose(row["mean_pp"], statistics.mean(expected), abs_tol=1e-8)
+                and math.isclose(row["sample_sd_pp"], statistics.stdev(expected), abs_tol=1e-8)
+                and row["positive"] is (adj[0] > 0), "Invalid registered V2 primary effects or intervals")
+        effects.append(effect("Signed benefit − entropy rank", m, "pp", row["mean_pp"],
+                              row["sample_sd_pp"], seeds, ci, adj))
+    require(primary["joint_positive"] is all(row["adjusted"][0] > 0 for row in effects), "Inconsistent joint decision")
+    return dict(cells=list(cells.values()), effects=effects, actualForwards=actual, gpuMinutes=gpu, gpuUpperBound=upper)
+
+
+def v2_data(directory, phase, manifest=None, trusted_sha=None):
+    if directory is None:
+        require(manifest is None and trusted_sha is None, "Release approval requires an aggregate directory")
+        return None
+    approval = approved_release(directory, phase, manifest, trusted_sha)
+    return validated_v2(directory, phase) | {"reviewedAt": approval["reviewed_at"], "manifestSha": trusted_sha}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--v2-aggregates", type=Path)
-    parser.add_argument("--v2-observed-queue", action="store_true",
-                        help="Include the two December 7 directly observed queued jobs in this snapshot.")
+    parser.add_argument("--reviewed-manifest", type=Path)
+    parser.add_argument("--trusted-manifest-sha256")
     parser.add_argument("--output", type=Path, default=ROOT / "dashboard/public/research.json")
     args = parser.parse_args()
     phase = read_json(DOCS / "phase-a.json")
@@ -105,18 +214,22 @@ def main():
     lock = phase["lock_sha256"]
     if verified["lock_sha256"] != lock or verified["seals_verified"] != 75:
         raise ValueError("Recorded checkpoint receipt does not match the V2 lock")
-    scored = v2_data(args.v2_aggregates, lock)
+    try:
+        scored = v2_data(args.v2_aggregates, phase, args.reviewed_manifest, args.trusted_manifest_sha256)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        parser.error(f"Snapshot rejected: {exc}")
     stages = [dict(model=model, seed=seed, status="verified" if scored or (model, seed) == ("resnet20", 17)
-                   else "queued" if args.v2_observed_queue and (model, seed) in (("resnet20", 41), ("mobilenetv2-05", 17))
                    else "pending") for model in MODELS for seed in SEEDS]
-    data = dict(schema=1, snapshot="2026-12-07", lock=lock, seeds=SEEDS, families=FAMILIES,
+    data = dict(schema=1, snapshot=scored["reviewedAt"] if scored else verified["verified_observed_at"], lock=lock, seeds=SEEDS, families=FAMILIES,
                 v1=v1_data(), v2=scored, stages=stages, gpuMinutes=scored["gpuMinutes"] if scored else verified["task_gpu_minutes_meter"],
                 gpuUpperBound=scored["gpuUpperBound"] if scored else None,
                 v1ActualForwards=sum(int(r["actual_image_view_forwards"]) for r in rows(V1, "cache-computation")),
                 v2ActualForwards=scored["actualForwards"] if scored else verified["actual_forwards"],
                 runtime=dict(seconds=verified["seconds"], gpu=verified["runtime"]["profile"]["gpu"],
                              peakMiB=verified["peak_reserved_bytes"] / 2**20,
-                             date=verified["verified_observed_at"]), queueObserved=args.v2_observed_queue)
+                             date=verified["verified_observed_at"],
+                             queueSeconds=(datetime.fromisoformat(verified["running_observed_at"]) -
+                                           datetime.fromisoformat(verified["submitted_at"])).total_seconds()))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
     print(f"Dashboard snapshot contains {len(data['v1']['cells'])} V1 cells, V2 scores {'available' if scored else 'pending'}.")

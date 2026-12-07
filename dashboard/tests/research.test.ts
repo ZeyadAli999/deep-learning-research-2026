@@ -50,3 +50,31 @@ test('rejects malformed input and serializes quotes in CSV', () => {
   assert.equal(csv([{policy:'A,"B"',accuracy:72}]),'policy,accuracy\r\n"A,""B""","72"');
   assert.equal(csv([]),'');
 });
+
+test('policy summaries never pool budgets or architectures', () => {
+  const base = selectCells(data,'V1',DEFAULT).find(r=>r.policy==='fixed_three')!;
+  const rows = [
+    {...base,policy:'fixed',accuracy:60},
+    {...base,policy:'fixed',accuracy:62,seed:41 as const},
+    {...base,policy:'fixed',accuracy:95,passes:5},
+    {...base,policy:'fixed',accuracy:40,model:'mobilenetv2-05' as const},
+  ];
+  assert.deepEqual(policySummary(rows).map(({model,passes,accuracy,n})=>[model,passes,accuracy,n]),[
+    ['resnet20',3,61,2],['resnet20',5,95,1],['mobilenetv2-05',3,40,1],
+  ]);
+});
+
+test('three-pass comparison is default and archival scopes retain precise baselines', () => {
+  assert.equal(DEFAULT.budget,3);
+  const selected = selectCells(data,'V1',{...DEFAULT,model:'resnet20',seed:17,family:'Blur'});
+  assert.equal(selected.length,12);
+  assert.ok(selected.every(r=>r.model==='resnet20' && r.passes===3 && r.seed===17));
+  const all = policySummary(selectCells(data,'V1',DEFAULT));
+  const score = (key: string)=>all.find(r=>r.policy===key)!.accuracy;
+  assert.ok(score('fixed_three') > score('entropy_rank'));
+  assert.ok(score('entropy_rank') > score('random_expected'));
+});
+
+test('rejects a V2 snapshot lacking reviewed provenance', () => {
+  assert.throws(()=>snapshot({...data,v2:{cells:[],effects:[]}}),/reviewed V2/);
+});
