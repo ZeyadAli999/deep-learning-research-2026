@@ -1,4 +1,7 @@
-param([Parameter(Mandatory)][string]$Work)
+param(
+    [Parameter(Mandatory)][string]$Work,
+    [ValidateRange(2,3)][int]$QualificationVersion = 2
+)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
@@ -53,7 +56,13 @@ function Publish-PrivateInput([string]$slug, [string]$folder) {
 
 Push-Location -LiteralPath $repo
 try {
-    $reference = "$owner/aie332-t15-steward-t4host/2"
+    $reference = "$owner/aie332-t15-steward-t4host/$QualificationVersion"
+    if ($QualificationVersion -eq 3) {
+        $original = & $cli kernels status "$owner/aie332-t15-steward-t4host/2"
+        if ($LASTEXITCODE -ne 0 -or "$original" -notmatch 'KernelWorkerStatus.(CANCEL_ACKNOWLEDGED|ERROR)') {
+            throw 'Cannot follow a replacement while the original qualification could still run'
+        }
+    }
     $last = ''
     $failures = 0
     while ($true) {
