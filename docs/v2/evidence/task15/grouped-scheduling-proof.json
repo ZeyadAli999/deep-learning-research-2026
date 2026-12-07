@@ -1,0 +1,28 @@
+{
+  "status": "local draft, no submission",
+  "lock_sha256": "2244d1e37be130e5345f1c38ad9660f263aa3537fae79aa9864f085784d11d62",
+  "exact_staged_cells": [
+    {
+      "segment": "resnet20-83",
+      "conditions": 75,
+      "cell_sha256": "7101ced7635bd03a5dc473ef4a831a496244fb12dabdf0beeed2d300cb50c6cd"
+    },
+    {
+      "segment": "mobilenetv2-05-17",
+      "conditions": 75,
+      "cell_sha256": "8f2221768608dabee5f02eb93294b79f116e1ae4315862d9fcba0580366dbdca"
+    },
+    {
+      "segment": "mobilenetv2-05-41",
+      "conditions": 75,
+      "cell_sha256": "09d442d2d5ad3043b253714a60160b0eb4b040075d8b375d9285387bd5590f55"
+    },
+    {
+      "segment": "mobilenetv2-05-83",
+      "conditions": 75,
+      "cell_sha256": "dfa066bdaecbac7904094b1f43db27bc3dbbb0667a58a6a1cf01290a013e1140"
+    }
+  ],
+  "compiles": true,
+  "synthetic_bundle_retention": true
+}
