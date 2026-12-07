@@ -221,8 +221,13 @@ def execute(package, cli):
     if not re.search(r'^- username:\s*' + re.escape(peer) + r'\s*$', identity, re.M):
         raise ValueError('Use the assigned Kaggle account in your own CLI session')
     for source in load(package / slug(CHECKPOINTS[0]) / 'kernel-metadata.json')['dataset_sources']:
-        if checked(cli, 'datasets', 'status', source.rsplit('/', 1)[0]) != 'ready':
-            raise RuntimeError(f'Private dataset is not ready: {source}')
+        # Dataset status is owner-only. Listing the pinned version verifies that
+        # this collaborator can access its files without downloading them.
+        listing = checked(cli, 'datasets', 'files', source, '--page-size', '1', '--format', 'json')
+        files = json.loads('\n'.join(line for line in listing.splitlines()
+                                     if not line.startswith('Next Page Token =')))
+        if not isinstance(files, list) or len(files) != 1 or not files[0].get('name'):
+            raise RuntimeError(f'Private dataset files are unavailable: {source}')
     ledger = package / 'peer-gpu-meter.json'
     if ledger.exists():
         meter = load(ledger)
