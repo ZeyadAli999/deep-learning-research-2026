@@ -280,7 +280,7 @@ def stage_lock(work, local, owner, steward):
                'archive_md5': ARCHIVE_MD5})
 
 
-def jobs(work, owner, architecture=None, seed=None, conditions=None, retry=0, cap=780):
+def jobs(work, owner, architecture=None, seed=None, conditions=None, retry=0, cap=660):
     path = work / 'pixels' / 'task15-lock.json'
     lock_sha = file_digest(path)
     _, lock = official_specs(path, lock_sha)
@@ -352,7 +352,7 @@ def main():
     cli.add_argument('--seed', type=int, choices=SEEDS)
     cli.add_argument('--conditions', nargs='+', choices=CONDITIONS)
     cli.add_argument('--retry', type=int, default=0)
-    cli.add_argument('--cap', type=int, default=780)
+    cli.add_argument('--cap', type=int, default=660)
     cli.add_argument('--t4-host', action='store_true')
     args = cli.parse_args()
     if args.stage == 'preflight':

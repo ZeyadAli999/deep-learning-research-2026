@@ -33,7 +33,7 @@ function Check-Budget([int]$seconds, [int]$reserve = $StewardReserveMinutes) {
     $used = ([decimal]$row.Groups[1].Value - $BaselineHours) * 60
     $available = [decimal]$row.Groups[2].Value * 60
     $planned = $seconds / 60 + $reserve
-    if ($used -lt 0 -or $used + $planned -gt 90 -or $planned -gt $available) {
+    if ($used -lt 0 -or $used + $planned + [decimal]0.6 -gt 90 -or $planned + [decimal]0.6 -gt $available) {
         throw "GPU cap would be exceeded. Used $used minutes, next segment and steward reserve $planned minutes."
     }
     [ordered]@{stage=$Stage; checked_at=(Get-Date -Format o); reported_used_hours=[decimal]$row.Groups[1].Value;
@@ -140,7 +140,7 @@ function Invoke-Segment([string]$architecture, [int]$seed, [string[]]$selected, 
     $launchPath = Join-Path $launchDir "$slug.json"
     $receiptPath = Join-Path $Work "segment-receipts/$slug.json"
     $reference = "$owner/$slug/2"
-    $cap = 780
+    $cap = 660
     if ($retry) {
         $cap = [Math]::Min(720, [Math]::Max(180, 120 + 10 * $selected.Count))
     }
