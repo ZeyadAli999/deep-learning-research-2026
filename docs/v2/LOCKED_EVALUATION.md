@@ -1,6 +1,6 @@
 # Task 15 locked evaluation
 
-**State as of December 7, 2026, 03:50 Cairo time:** Phase A passed and the evaluation lock is frozen. The private ResNet-20 seed-17 job remains queued under the frozen lock after one same-lock replacement. The runner continues monitoring this submission. There are zero official shards and no Task 15 accuracy estimates. Target labels remain isolated. [Frozen lock and Phase A evidence](evidence/task15/phase-a.json)
+**State as of December 7, 2026, 13:33 Cairo time:** Phase A passed and the evaluation lock is frozen. ResNet-20 seed 17 has completed with 75 structurally verified official shards. The sequential runner queued seed 41. The full-matrix replay and official scoring are pending. [Frozen lock and Phase A evidence](evidence/task15/phase-a.json) · [Queue investigation and synthetic laptop qualification](TASK15_EXECUTION_RECOVERY.md)
 
 ## Verified inputs
 
@@ -19,7 +19,7 @@ The qualified steward profile SHA-256 is `8f6ffe0bc7645edc05f692f924feb153d9e69f
 
 The sequential runner checks private offline metadata, input identities, and the GPU meter before each execution. Exact setup and attempted-run identifiers are retained privately. It imports the unchanged condition worker, counts actual image-view forwards via a model hook, and retains sealed conditions across a bounded retry for uncompleted conditions. The registered total for complete caches is 16,200,000 image-view forwards. Logical costs are exactly `120 × budget` passes per chunk per policy, including identity. GPU time for the T4-backed steward jobs counts toward the 90-minute cap even though the steward process is CPU-only.
 
-The initial seed-17 inference submission, version 2, remained queued from 03:20 until Kaggle acknowledged cancellation at 03:35. The account meter stayed at 1.23 hours used. Version 3 preserved the exact submitted cell, lock, four private inputs, offline T4 mode, conditions and 660-second ceiling. The sequential runner follows version 3 and has not submitted the other five jobs. No official shards were available at the status check.
+The initial seed-17 inference submission, version 2, remained queued from 03:20 until Kaggle acknowledged cancellation at 03:35. The account meter stayed at 1.23 hours used. Version 3 preserved the exact submitted cell, lock, four private inputs, offline T4 mode, conditions and 660-second ceiling. It entered `RUNNING` at 13:21 and was verified locally at 13:32. The bundle recorded 2,700,000 image-view forwards and 75 official seals. The sequential runner queued seed 41 after verifying the receipt. [Verified seed-17 segment](evidence/task15/resnet20-17-verified.json)
 
 Scoring requires an independent label-free replay receipt covering all 450 conditions and all 27,000 chunks. After that receipt passes, the isolated steward prepares the label file using the two canonical releases and checks all five severity blocks against the original test batch. The scoring worker verifies all seals again before reading the label path. Neither steward execution mounts the corruption-pixel input. The approval record, raw labels, model artifacts, and condition predictions are kept outside Git.
 
