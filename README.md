@@ -1,7 +1,11 @@
 # From Uncertainty to Predicted Benefit
 ## Budgeted Test-Time Augmentation under Corruption Shift
 
-**AIE332 unified university release candidate** · Final deadline December 20, 2026 · Internal target December 18
+**AIE332 Deep Learning Research Project** · Technical release complete · Course submission pending
+
+[Live ShiftLab dashboard](https://shiftlab-research.shiftlab-public-deploy.workers.dev/) · [Research paper (PDF)](paper/unified/unified-manuscript.pdf) · [Presentation (PDF)](paper/unified-talk/presentation.pdf) · [Team responsibilities](docs/release/TEAM_RESPONSIBILITIES.md)
+
+The reviewed course candidate is frozen at [`ee1e4ef`](https://github.com/ZeyadAli999/deep-learning-research-2026/tree/ee1e4efa71507506587464df9353c2a44bf0554c). Final author approval, tagging and university submission remain separate steps. The live dashboard serves an audited deployment copy of the research results. External publication has not yet been submitted.
 
 Which images should receive extra test-time views when inference has a fixed budget? An extra view can correct a prediction or introduce an error. We study the spending and allocation decisions separately, using frozen backbones and locked CIFAR-10-C evaluations.
 
@@ -21,15 +25,15 @@ The two studies use distinct test populations. V1 uses 2,400 screened IDs and ei
 
 - [Named IEEEtran paper](paper/unified/unified-manuscript.pdf) · [LaTeX source](paper/unified/main.tex)
 - [Supplement](paper/unified/unified-supplement.pdf) · [Supplement source](paper/unified/supplement.tex)
-- [Presentation](paper/unified-talk/presentation.pdf) · [Beamer source](paper/unified-talk/talk.tex) · [Speaker notes](paper/unified-talk/PRESENTER_NOTES.md) · [Defense bank](paper/unified-talk/DEFENSE_QUESTION_BANK.md)
+- [Presentation](paper/unified-talk/presentation.pdf) · [Beamer source](paper/unified-talk/talk.tex) · [Speaker notes](paper/unified-talk/PRESENTER_NOTES.md) · [Defense bank](paper/unified-talk/DEFENSE_QUESTION_BANK.md) · [Personal study guides](paper/unified-talk/PERSONAL_STUDY_GUIDES.md)
 - [Submission checklist and rubric](docs/release/COURSE_RELEASE.md) · [Fresh-clone verification](docs/release/VERIFICATION.md) · [Separate publication strategy](docs/release/PUBLICATION.md)
 
 ## Quick start
 
-Clone the candidate branch with access to the private course repository. A normal clone of the branch carries the exact evidence commits in its ancestry.
+Clone `main` for the team-facing release. The exact reviewed course candidate and its evidence commits are preserved in the repository history.
 
 ```powershell
-git clone --branch codex/unified-course-release-candidate https://github.com/ZeyadAli999/deep-learning-research-2026.git
+git clone https://github.com/ZeyadAli999/deep-learning-research-2026.git
 cd deep-learning-research-2026
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-v2.txt -r requirements-report.txt --extra-index-url https://download.pytorch.org/whl/cpu
@@ -45,7 +49,7 @@ npm run build
 npm run preview -- --port 43215 --strictPort
 ```
 
-[ShiftLab](http://127.0.0.1:43215/) · [Desktop](dashboard/screenshots/task19-official-desktop.jpg) · [Mobile results](dashboard/screenshots/task19-official-mobile-results.jpg) · [Dashboard verification](dashboard/INTEGRATION.md)
+[Live ShiftLab](https://shiftlab-research.shiftlab-public-deploy.workers.dev/) · [Local ShiftLab](http://127.0.0.1:43215/) · [Desktop](dashboard/screenshots/task19-official-desktop.jpg) · [Mobile results](dashboard/screenshots/task19-official-mobile-results.jpg) · [Dashboard verification](dashboard/INTEGRATION.md)
 
 ## Repository and reproduction
 
