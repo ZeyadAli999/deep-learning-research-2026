@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { allocate, coverage, csv, DEFAULT, policySummary, selectCells, SIM, snapshot, V2_BUDGETS } from '../src/data.ts';
+import { allocate, coverage, csv, DEFAULT, policySummary, selectCells, SIM, snapshot, transferSummary, V2_BUDGETS } from '../src/data.ts';
 
 const data = snapshot(JSON.parse(readFileSync(new URL('../public/research.json', import.meta.url),'utf8')));
 
@@ -77,4 +77,21 @@ test('three-pass comparison is default and archival scopes retain precise baseli
 
 test('rejects a V2 snapshot lacking reviewed provenance', () => {
   assert.throws(()=>snapshot({...data,v2:{cells:[],effects:[]}}),/reviewed V2/);
+});
+
+test('transfer contrasts pair seeds and conditions at budget three within a backbone', () => {
+  const base = selectCells(data,'V1',DEFAULT).find(r=>r.policy==='fixed_three')!;
+  const rows = [
+    {...base,corruption:'gaussian_noise',policy:'benefit',accuracy:62},
+    {...base,corruption:'gaussian_noise',policy:'entropy',accuracy:60},
+    {...base,corruption:'impulse_noise',policy:'benefit',accuracy:59},
+    {...base,corruption:'impulse_noise',policy:'entropy',accuracy:60},
+    {...base,corruption:'motion_blur',policy:'benefit',accuracy:57},
+    {...base,corruption:'motion_blur',policy:'entropy',accuracy:60},
+    {...base,corruption:'gaussian_noise',policy:'benefit',accuracy:100,passes:5},
+    {...base,corruption:'shot_noise',policy:'benefit',accuracy:100,seed:41 as const},
+    {...base,corruption:'impulse_noise',policy:'entropy',accuracy:99,model:'mobilenetv2-05' as const},
+  ];
+  assert.deepEqual(transferSummary(rows,'resnet20'),{source:2,newTypes:-1,familiar:-3});
+  assert.deepEqual(transferSummary(rows,'mobilenetv2-05'),{source:null,newTypes:null,familiar:null});
 });

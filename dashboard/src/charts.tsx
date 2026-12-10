@@ -73,15 +73,18 @@ export function Forest({ effects, adjusted }: { effects: Effect[]; adjusted: boo
     {effects.map(row => {
       const ci = adjusted ? row.adjusted : row.ci;
       const extent = Math.max(...effects.filter(e => e.unit === row.unit).flatMap(e =>
-        [Math.abs(e.estimate), ...(adjusted ? e.adjusted : e.ci).map(Math.abs)]), 0.1) * 1.2;
+        [Math.abs(e.estimate), ...e.seeds.map(Math.abs), ...(adjusted ? e.adjusted : e.ci).map(Math.abs)]), 0.1) * 1.12;
+      const tick = Math.floor(extent * 100) / 100;
       const x = (v: number) => 155 + 137*v/extent;
       return <div className="forest-row" key={row.model+row.name}>
         <div><b>{row.name}</b><span>{MODEL[row.model]} · {row.unit}</span></div>
-        <svg viewBox="0 0 310 41" role="img" aria-label={signed(row.estimate) + ' ' + row.unit + ', interval ' + ci.map(x => fmt(x,3)).join(' to ')}>
+        <svg viewBox="0 0 310 52" role="img" aria-label={MODEL[row.model] + ', ' + signed(row.estimate,3) + ' ' + row.unit + ', interval ' + ci.map(x => fmt(x,3)).join(' to ') + ', dotted line at zero'}>
           <line x1="18" x2="292" y1="23" y2="23" className="gridline"/><line x1="155" x2="155" y1="3" y2="36" stroke="#9aaea9" strokeDasharray="3 3"/>
           <line x1={x(ci[0])} x2={x(ci[1])} y1="23" y2="23" stroke="#7654bb" strokeWidth="3"/>
           {ci.map((v, i) => <line key={i} x1={x(v)} x2={x(v)} y1="17" y2="29" stroke="#7654bb" strokeWidth="2"/>)}
+          {row.seeds.map((v, i) => <circle key={i} cx={x(v)} cy="23" r="3.2" fill="white" stroke="#60429b"/>)}
           <circle cx={x(row.estimate)} cy="23" r="5" fill="#7654bb" stroke="#fff"><title>{signed(row.estimate,3)} [{ci.map(v=>fmt(v,3)).join(', ')}] {row.unit}</title></circle>
+          {[-tick, 0, tick].map(v => <text key={v} x={x(v)} y="46" textAnchor="middle" className="axis">{v ? signed(v,2) : '0'}</text>)}
         </svg>
         <div className="mono">{signed(row.estimate,3)} <small>[{ci.map(v=>fmt(v,3)).join(', ')}]</small></div>
         <div className="forest-seeds"><span>Sample SD {fmt(row.sd, 3)} {row.unit}</span>

@@ -5,7 +5,7 @@ import '@fontsource-variable/inter';
 import './styles.css';
 import { Curve, Empty, Forest, Gate, Gauge } from './charts';
 import { Card, Demo, Heatmap, Legend, Policies, PolicyDrill, Reports, Runtime, Tag } from './panels';
-import { count, coverage, csv, DEFAULT, fmt, human, mean, MODEL, policySummary, selectCells, signed, snapshot, V2_BUDGETS, POLICY, type Budget, type Filters, type Seed, type Snapshot, type Stage, type Version } from './data';
+import { count, coverage, csv, DEFAULT, fmt, human, mean, MODEL, policySummary, selectCells, signed, snapshot, transferSummary, V2_BUDGETS, POLICY, type Budget, type Filters, type Seed, type Snapshot, type Stage, type Version } from './data';
 import { Timeline } from './panels';
 
 const NAV = [
@@ -35,8 +35,10 @@ function events(data: Snapshot, v: Version): Event[] {
   const released: Event = {category:'Results',title:'V1 results verified',text:'Scored aggregates and adjusted intervals are available for the course release.',stamp:'Dec 5 · Task 07',target:'Statistical Analysis'};
   if (v==='V1') return [released,{category:'Verification',title:'24 prediction seals verified',text:'The steward verified all seed-condition outputs before scoring.',stamp:'Dec 5 · Task 07',target:'Experiments'}];
   return [
-    ...(data.v2 ? [{category:'Results',title:'V2 locked results available',text:'The verified full-matrix aggregate import passed.',stamp:data.snapshot,target:'Statistical Analysis'} as const] : []),
-    {category:'Verification',title:'ResNet-20 seed 17 verified',text:'ResNet-20 seed 17 matched the frozen runtime and shard lock.',stamp:'Dec 7 · 13:32 Cairo',target:'Experiments'},
+    ...(data.v2 ? [
+      {category:'Results',title:'V2 locked results available',text:'Signed benefit trailed entropy on both backbones on the registered new types.',stamp:data.snapshot,target:'Statistical Analysis'} as const,
+      {category:'Verification',title:'All 450 shards verified',text:'The scored release binds all six checkpoint caches and the completed steward run.',stamp:'Task 15 · complete',target:'Execution Evidence'} as const,
+    ] : [{category:'Verification',title:'ResNet-20 seed 17 verified',text:'ResNet-20 seed 17 matched the frozen runtime and shard lock.',stamp:'Dec 7 · 13:32 Cairo',target:'Experiments'} as const]),
     {category:'Checkpoints',title:'Six checkpoints frozen',text:'Three seeds per backbone and all 12 fitted predictors are bound to the lock.',stamp:'Task 15 · Phase A',target:'Model Comparison'},
     {category:'Verification',title:'Steward environment qualified',text:'Independent Linux replay matched the registered numerical digest.',stamp:'Task 15 · Phase A',target:'Reports & Reproducibility'},
   ];
@@ -117,6 +119,17 @@ function Console({ data }: {data: Snapshot}) {
     {version==='V2' && <details className="primary-scope"><summary>Registered primary conditions</summary>
       <p>Impulse noise, glass blur, zoom blur, snow, frost, fog, brightness, contrast, and elastic transform at severities 1–5. The two architecture effects are separate hypotheses. Seed labels identify training runs within each backbone.</p>
     </details>}</Card>;
+  const transfer = version==='V2' && data.v2 && <Card title="Transfer across corruption types"
+    detail="Signed benefit minus entropy (pp) at three passes/image · all three seeds · complete corruption groups">
+    <div className="timeline-scroll" tabIndex={0} role="region" aria-label="Transfer contrasts"><table className="timeline"><thead><tr>
+      <th scope="col">Backbone</th><th scope="col">Source noise (10)</th><th scope="col">New types (45)</th><th scope="col">V1 types (20)</th>
+    </tr></thead><tbody>{models.map(model=>{
+      const row=transferSummary(data.v2!.cells,model);
+      return <tr key={model}><th scope="row">{MODEL[model]}</th>
+        {[row.source,row.newTypes,row.familiar].map((value,i)=><td key={i}>{value===null?'—':signed(value,4)}</td>)}</tr>;
+    })}</tbody></table></div>
+    <p className="footnote">The new-type column matches the primary scope. Source-noise and V1-type effects are descriptive.</p>
+  </Card>;
   const timeline = <Card title="Experiment timeline" detail={version==='V2'?'Recorded evidence · '+receiptTime:'V1 locked scoring and provenance'} extra={<Tag tone="teal">Static snapshot</Tag>} className="timeline-card">
     {stages.length ? <Timeline stages={stages} version={version} scored={!!result} onSelect={onCheckpoint}/> : <Empty title="No checkpoints match" text="Select a model evaluated in this study."/>}
   </Card>;
@@ -146,7 +159,7 @@ function Console({ data }: {data: Snapshot}) {
     <p className="research-subtitle">Budgeted test-time augmentation under corruption shift</p>
     <div className="study-path">
       <button onClick={()=>{changeVersion('V1');changeTab('Model Comparison');}}><span>V1 · Accepted evidence</span><b>Where uncertainty helps</b><small>Entropy beat expected random at equal cost. Fixed-three was descriptively stronger.</small><ArrowRight size={16}/></button>
-      <button onClick={()=>{changeVersion('V2');changeTab('Statistical Analysis');}}><span>V2 · {pending||!data.v2?'Locked evaluation':'Reviewed results'}</span><b>Who benefits from extra views?</b><small>Rank by predicted corrections minus predicted harms using identity-only features.</small><ArrowRight size={16}/></button>
+      <button onClick={()=>{changeVersion('V2');changeTab('Statistical Analysis');}}><span>V2 · {data.v2?'Reviewed results':'Locked evaluation'}</span><b>Does predicted benefit transfer?</b><small>{data.v2?'Signed benefit avoided harmful flips and lost more corrections on new types.':'Rank by predicted corrections minus predicted harms using identity-only features.'}</small><ArrowRight size={16}/></button>
     </div>
     <p className="synthesis">Both studies ration extra views. V2 fits its predictor on training-derived development data and evaluates 7,200 previously unused test IDs across 15 corruption types and five severities (75 conditions), with three seeds per backbone. Different test populations prevent interpreting raw V1 and V2 means as a controlled effect.</p>
   </section>;
@@ -221,7 +234,7 @@ function Console({ data }: {data: Snapshot}) {
       {view==='Compute Budgets'&&<>{metrics()}{budgets}<Card title="Forward-pass accounting" detail="Each logical budget includes the identity view."><div className="budget-grid">{(version==='V1'?[1,3,5]:V2_BUDGETS).map(b=>
         <button key={b} aria-pressed={filter.budget===b} onClick={()=>changeFilter('budget',b as Budget)}><b>{120*b}</b><span>{b} passes/image</span></button>)}</div><p className="footnote">Logical passes per 120-image chunk. Measured cache work is logged once for shared views.</p></Card>{policyPanel()}</>}
       {view==='Corruption Analysis'&&heat}
-      {view==='Statistical Analysis'&&<>{forestPanel}{pending&&<Card title="V1 archival contrast" detail="Global V1 reference · all eight conditions and three seeds · independent of V2 filters." extra={compareControl}><Forest effects={data.v1.effects} adjusted={adjusted}/></Card>}</>}
+      {view==='Statistical Analysis'&&<>{forestPanel}{transfer}{pending&&<Card title="V1 archival contrast" detail="Global V1 reference · all eight conditions and three seeds · independent of V2 filters." extra={compareControl}><Forest effects={data.v1.effects} adjusted={adjusted}/></Card>}</>}
       {view==='Ablation Studies'&&(version==='V1'?threshold:<>
         {filter.budget===3?policyPanel('Registered three-pass attribution',summaries.filter(r=>['benefit','help_only','entropy_only'].includes(r.policy))):
           <Card title="Three-pass ablations"><button className="soft-button" onClick={()=>changeFilter('budget',3)}>Show three-pass results</button></Card>}

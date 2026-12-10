@@ -3,7 +3,7 @@ import { ArrowDownUp, ArrowRight, ChevronsUpDown, Clock3, Database, ExternalLink
 import { allocate, count, fmt, human, mean, MODEL, POLICY, SIM, V2_BUDGETS, V2_POLICIES, type Budget, type Cell, type Filters, type Snapshot, type Stage, type Version } from './data';
 import { Empty } from './charts';
 
-export const REPO = 'https://github.com/ZeyadAli999/deep-learning-research-2026/blob/e99c5ce/';
+export const REPO = 'https://github.com/ZeyadAli999/deep-learning-research-2026/blob/2c05159d33b3ab3e145774f029dff78375c5b394/';
 export function Card({ title, detail, extra, children, className = '' }:
   {title: string; detail?: string; extra?: ReactNode; children: ReactNode; className?: string}) {
   return <section className={'card ' + className}><div className="card-head"><div><h2>{title}</h2>{detail && <p>{detail}</p>}</div>{extra}</div>{children}</section>;
@@ -117,6 +117,24 @@ export function Demo({ initial }: {initial: Budget}) {
 }
 
 export function Runtime({ snapshot }: {snapshot: Snapshot}) {
+  if (snapshot.v2) {
+    const reviewed = snapshot.v2;
+    return <Card title="Completed V2 execution" detail="Reviewed Task 15 aggregate evidence · all six frozen checkpoints" extra={<Tag tone="teal">Scorer complete</Tag>}>
+      <div className="runtime-grid">
+        <div><ShieldCheck size={18}/><b>{count(reviewed.verifiedShards)}</b><span>Verified condition shards</span></div>
+        <div><Database size={18}/><b>{fmt(snapshot.v2ActualForwards/1e6,1)}M</b><span>Actual cached image-view forwards</span></div>
+        <div><Zap size={18}/><b>{snapshot.gpuMinutes === null ? '—' : fmt(snapshot.gpuMinutes,1) + ' min'}</b><span>Combined GPU account meter</span></div>
+      </div>
+      <div className="timeline-scroll" tabIndex={0} role="region" aria-label="Six checkpoint execution receipts"><table className="timeline">
+        <thead><tr><th scope="col">Backbone and seed</th><th scope="col">Shards</th><th scope="col">Image-view forwards</th><th scope="col">Worker time</th></tr></thead>
+        <tbody>{reviewed.segments.map((row,i)=><tr key={row.model+row.seed+'-'+i}>
+          <th scope="row">{MODEL[row.model]} · {row.seed}</th><td>{count(row.shards)}</td><td>{count(row.forwards)}</td><td>{fmt(row.seconds,1)} s</td>
+        </tr>)}</tbody>
+      </table></div>
+      <p className="footnote">The cache is computed once per condition. Logical allocation costs count the views a policy calls for. The GPU meter also includes the steward stages.</p>
+      <a className="plain-link inline-link" href="https://github.com/ZeyadAli999/deep-learning-research-2026/blob/2c05159d33b3ab3e145774f029dff78375c5b394/docs/v2/evidence/task15/results/authenticated-score-execution.json" target="_blank" rel="noreferrer">Open authenticated scoring evidence <ExternalLink size={13}/></a>
+    </Card>;
+  }
   return <Card title="Shared-cache execution" detail={'Kaggle verification receipt · ResNet-20 seed 17 · '+new Date(snapshot.runtime.date).toLocaleString('en-GB',{timeZone:'Africa/Cairo'})+' Cairo'} extra={<Tag tone="teal">Verified receipt</Tag>}>
     <div className="runtime-grid"><div><Clock3 size={18}/><b>{fmt(snapshot.runtime.seconds,1)} s</b><span>Worker wall time</span></div>
       <div><Database size={18}/><b>{count(snapshot.runtime.peakMiB)} MiB</b><span>Peak reserved VRAM</span></div>
@@ -134,6 +152,7 @@ export function Reports({ snapshot }: {snapshot: Snapshot}) {
     ['V2 locked protocol', 'docs/v2/PROTOCOL.md', 'Prespecified policies, budgets and comparisons'],
     ['V2 analysis registration', 'docs/v2/STATISTICAL_ANALYSIS.md', 'Primary effects and uncertainty procedure'],
     ['V2 execution evidence', 'docs/v2/LOCKED_EVALUATION.md', 'Runtime and seal requirements'],
+    ...(snapshot.v2 ? [['V2 reviewed results', 'docs/v2/evidence/task15/results/RESULTS.md', 'Registered effects, figures and reconciled execution']] : []),
     ['V1 course release', 'paper/RELEASE.md', 'Manuscript and reproduction commands'],
   ];
   return <Card title="Reports and reproducibility" detail="Trace every dashboard view to the versioned research artifacts.">

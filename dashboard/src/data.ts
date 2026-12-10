@@ -14,7 +14,10 @@ export type Effect = {
   seeds: number[]; ci: [number, number]; adjusted: [number, number];
 };
 export type Results = { cells: Cell[]; effects: Effect[] };
-export type ReviewedResults = Results & { reviewedAt: string; manifestSha: string };
+type Segment = {model: Model; seed: Seed; shards: number; seconds: number; forwards: number};
+export type ReviewedResults = Results & {
+  reviewedAt: string; manifestSha: string; segments: Segment[]; verifiedShards: number;
+};
 export type Stage = { model: Model; seed: Seed; status: Status };
 export type Snapshot = {
   schema: 1; snapshot: string; lock: string; seeds: Seed[]; families: Record<Family, string[]>;
@@ -49,7 +52,8 @@ export function snapshot(value: unknown): Snapshot {
   }
   if (input.v2 !== null && (!input.v2 || !/^[0-9a-f]{64}$/.test(input.v2.manifestSha) ||
       !Number.isFinite(Date.parse(input.v2.reviewedAt)) || input.v2.cells?.length !== 9900 ||
-      input.v2.effects?.length !== 2)) throw new Error('The reviewed V2 dashboard snapshot is invalid.');
+      input.v2.effects?.length !== 2 || input.v2.verifiedShards !== 450 ||
+      !Array.isArray(input.v2.segments))) throw new Error('The reviewed V2 dashboard snapshot is invalid.');
   return input;
 }
 
@@ -85,6 +89,25 @@ export function policySummary(cells: Cell[]) {
       helpful: mean(rows.map(r => r.helpful))!, harmful: mean(rows.map(r => r.harmful))!,
       deviation: mean(rows.map(r => r.deviation))!, n: rows.length};
   });
+}
+
+const SOURCE_NOISE = new Set(['gaussian_noise', 'shot_noise']);
+const V1_TYPES = new Set(['motion_blur', 'defocus_blur', 'pixelate', 'jpeg_compression']);
+
+export function transferSummary(cells: Cell[], model: Model) {
+  const ranked = cells.filter(row => row.model === model && row.passes === 3);
+  const key = (row: Cell) => [row.seed, row.corruption, row.severity].join('/');
+  const entropy = new Map(ranked.filter(row => row.policy === 'entropy')
+    .map(row => [key(row), row.accuracy]));
+  const groups = {source: [] as number[], newTypes: [] as number[], familiar: [] as number[]};
+  for (const row of ranked.filter(row => row.policy === 'benefit')) {
+    const baseline = entropy.get(key(row));
+    if (baseline === undefined) continue;
+    const group = SOURCE_NOISE.has(row.corruption) ? 'source'
+      : V1_TYPES.has(row.corruption) ? 'familiar' : 'newTypes';
+    groups[group].push(row.accuracy - baseline);
+  }
+  return {source: mean(groups.source), newTypes: mean(groups.newTypes), familiar: mean(groups.familiar)};
 }
 
 export type SimRow = { id: string; entropy: number; help: number; harm: number };

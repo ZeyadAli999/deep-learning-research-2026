@@ -86,6 +86,8 @@ class AdapterTests(unittest.TestCase):
         result = validated_v2(self.path, PHASE)
         self.assertEqual(len(result["cells"]), 9900)
         self.assertEqual(len(result["effects"]), 2)
+        self.assertEqual(len(result["segments"]), 6)
+        self.assertEqual(result["verifiedShards"], 450)
         with self.assertRaisesRegex(ValueError, "independently obtained"):
             v2_data(self.path, PHASE)
         self.manifest("synthetic")
@@ -131,6 +133,16 @@ class AdapterTests(unittest.TestCase):
         self.write("primary.json", {})
         with self.assertRaisesRegex(ValueError, "Reviewed file digest"):
             v2_data(self.path, PHASE, manifest, sha(manifest))
+
+    def test_rejects_a_review_manifest_without_a_completed_scorer(self):
+        self.fixture()
+        self.manifest("task15-reviewed-official-steward-aggregates")
+        approval = self.path / "review.json"
+        draft = json.loads(approval.read_text())
+        draft["scorer"] = {"status": "CANCEL_ACKNOWLEDGED", "receipt_sha256": DIGEST}
+        self.write(approval.name, draft)
+        with self.assertRaisesRegex(ValueError, "completed scoring receipt"):
+            v2_data(self.path, PHASE, approval, sha(approval))
 
 
 if __name__ == "__main__":

@@ -94,6 +94,9 @@ def approved_release(directory, phase, manifest, trusted_sha):
     for name, expected in files.items():
         require(sha(expected) and hashlib.sha256((directory / name).read_bytes()).hexdigest() == expected,
                 f"Reviewed file digest mismatch: {name}")
+    scorer = approval.get("scorer", {})
+    require(isinstance(scorer, dict) and scorer.get("status") == "COMPLETE" and sha(scorer.get("receipt_sha256")),
+            "Reviewed release must bind the completed scoring receipt")
     return approval
 
 
@@ -122,6 +125,7 @@ def validated_v2(directory, phase):
     require(type(actual) is int and actual >= FORWARDS, "Invalid cache forward accounting")
     segments = evidence["segments"]
     condition_counts = {(m, s): 0 for m in MODELS for s in SEEDS}
+    segment_summary = []
     accounted = 0
     for reference, segment in segments.items():
         match = re.fullmatch(r"[a-zA-Z0-9_-]+/aie332-t15-(resnet20|mobilenetv2-05)-(17|41|83)(?:-r1)?/[1-9][0-9]*", reference)
@@ -137,6 +141,8 @@ def validated_v2(directory, phase):
                 and forwards >= sealed * 36_000, "Invalid segment accounting")
         condition_counts[match[1], int(match[2])] += sealed
         accounted += forwards
+        segment_summary.append(dict(model=match[1], seed=int(match[2]), shards=sealed,
+                                    seconds=segment["seconds"], forwards=forwards))
     require(set(condition_counts.values()) == {75} and accounted == actual, "Incomplete six-checkpoint segment coverage")
     gpu, upper = evidence.get("gpu_minutes"), evidence.get("gpu_minutes_upper_bound")
     require((gpu is not None or upper is not None) and all(
@@ -191,7 +197,8 @@ def validated_v2(directory, phase):
         effects.append(effect("Signed benefit − entropy rank", m, "pp", row["mean_pp"],
                               row["sample_sd_pp"], seeds, ci, adj))
     require(primary["joint_positive"] is all(row["adjusted"][0] > 0 for row in effects), "Inconsistent joint decision")
-    return dict(cells=list(cells.values()), effects=effects, actualForwards=actual, gpuMinutes=gpu, gpuUpperBound=upper)
+    return dict(cells=list(cells.values()), effects=effects, actualForwards=actual, gpuMinutes=gpu,
+                gpuUpperBound=upper, segments=segment_summary, verifiedShards=sum(condition_counts.values()))
 
 
 def v2_data(directory, phase, manifest=None, trusted_sha=None):

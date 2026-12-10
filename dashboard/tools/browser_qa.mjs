@@ -1,11 +1,14 @@
 
 import { spawn } from 'node:child_process';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const profile = await mkdtemp(join(tmpdir(),'shiftlab-browser-'));
+const reviewed = process.argv.includes('--reviewed');
+const captures = process.env.SHIFTLAB_CAPTURE_DIR || 'screenshots';
+await mkdir(captures,{recursive:true});
 const chrome = spawn(process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
   '--headless=new','--hide-scrollbars','--disable-background-networking','--remote-debugging-port=43216',
   '--user-data-dir='+profile,'about:blank',
@@ -47,7 +50,7 @@ try {
   async function capture(name) {
     await evaluate('document.fonts.ready.then(()=>window.scrollTo(0,0))'); await pause(130);
     const {data}=await call('Page.captureScreenshot',{format:'jpeg',quality:89,captureBeyondViewport:false});
-    await writeFile(join('screenshots',name+'.jpg'),Buffer.from(data,'base64'));
+    await writeFile(join(captures,'task19-'+name+'.jpg'),Buffer.from(data,'base64'));
   }
   await call('Runtime.enable'); await call('Log.enable'); await call('Page.enable');
   await size(1440,1000);
@@ -55,18 +58,25 @@ try {
   for(let i=0;i<50&&!await evaluate('!!document.querySelector("main h1")');i++) await pause(150);
   const has=text=>evaluate('document.body.innerText.includes('+JSON.stringify(text)+')');
   assert.ok(await has('From Uncertainty to Predicted Benefit'));
-  assert.ok(await has('Primary effect pending'));
+  if (reviewed) {
+    assert.ok(await has('450 / 450'));
+    assert.ok(await has('16.20M'));
+    assert.ok(await has('67.2 min recorded'));
+  } else {
+    assert.ok(await has('Primary effect pending'));
+    assert.ok(!await has('Transfer across corruption types'));
+  }
   assert.ok(await has('Static snapshot'));
   assert.equal(await evaluate('document.querySelector("[aria-label=\'Budget filter\']").value'),'3');
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
   assert.equal(await evaluate('document.activeElement.className'),'skip');
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
   await evaluate('document.activeElement.blur()');
-  await capture('task16r-desktop');
+  await capture('desktop');
   await size(820,1050);
-  await capture('task16r-tablet');
+  await capture('tablet');
   await size(390,960);
-  await capture('task16r-mobile');
+  await capture('mobile');
   await click('button[aria-label="Open navigation"]'); assert.ok(await has('Interactive Demo'));
   await scope('Interactive Demo');
   for(let b=1;b<=5;b++){
@@ -76,7 +86,26 @@ try {
   }
   await size(1440,1000);
   await click('.demo-top button:nth-child(3)');
-  await capture('task16r-method');
+  await capture('method');
+  if (reviewed) {
+    await scope('Statistical Analysis');
+    assert.equal(await evaluate('document.querySelectorAll(".forest-row").length'),2);
+    assert.ok(await has('−0.154')); assert.ok(await has('−0.105'));
+    assert.ok(await has('Transfer across corruption types'));
+    assert.ok(await has('+0.6352')); assert.ok(await has('+0.3468'));
+    assert.equal(await evaluate('Array.from(document.querySelectorAll(".forest-row svg")).filter(svg=>Array.from(svg.querySelectorAll("text")).some(t=>t.textContent==="0")).length'),2);
+    await capture('v2-effects');
+    await choose('Model filter','mobilenetv2-05');
+    assert.equal(await evaluate('document.querySelectorAll(".forest-row").length'),1);
+    await scope('Model Comparison');
+    await choose('Seed filter','41'); await choose('Budget filter','2');
+    assert.ok(await has('MobileNetV2-0.5 · seed 41 · all evaluated corruptions · 2 passes/image'));
+    await scope('Corruption Analysis');
+    assert.equal(await evaluate('document.querySelectorAll(".heat button:not(:disabled)").length'),75);
+    await scope('Execution Evidence');
+    assert.ok(await has('Completed V2 execution')); assert.ok(await has('67.2 min')); assert.ok(await has('16.2M'));
+    await capture('v2-execution');
+  }
   await click('.study-toggle button:nth-child(2)');
   await scope('Model Comparison');
   assert.ok(await has('72.264%')); assert.ok(await has('72.059%'));
@@ -88,12 +117,13 @@ try {
   assert.equal(available,8); await click('.heat button:not(:disabled)'); assert.ok(await has('3 aggregate cells'));
   await scope('Statistical Analysis');
   assert.ok(await has('Sample SD')); assert.ok(await has('0.639')); assert.ok(await has('0.550'));
-  await capture('task16r-v1-effects');
+  await capture('v1-effects');
   await click('.card-head .segmented button:nth-child(2)'); assert.ok(await has('Unadjusted 95%'));
   const ax=await call('Accessibility.getFullAXTree');
   const unnamed=ax.nodes.filter(n=>!n.ignored && ['button','combobox','link'].includes(n.role?.value) && !n.name?.value);
   assert.equal(unnamed.length,0,'Named interactive elements on statistical view');
   assert.equal(events.length,0,JSON.stringify(events));
-  console.log('Browser checks passed at 1440×1000, 820×1050 and 390×960. Five captures, keyboard skip link, accessible names, V2 pending, demo quotas, V1 policies/drill-down, heatmap and intervals. No console warnings or errors.');
+  console.log('Browser checks passed at 1440×1000, 820×1050 and 390×960. Keyboard skip link, accessible names, demo quotas, V1 policy/condition drills and interval toggles passed. '+
+    (reviewed?'Official V2 statistics, matched filters and execution evidence passed.':'The V2 trust gate remained closed.')+' No console warnings or errors.');
   ws.close();
 } finally { chrome.kill(); }

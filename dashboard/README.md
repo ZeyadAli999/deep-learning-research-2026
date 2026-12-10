@@ -13,7 +13,7 @@ python tools/build_data.py
 npm run dev -- --port 4188
 ```
 
-Open [ShiftLab](http://127.0.0.1:4188/). The default snapshot is generated from the 168 accepted V1 policy cells, V1 paired effects, and the tracked Task 15 Phase A and ResNet-20 seed-17 receipts. Its timestamp is the recorded evidence cutoff. The dashboard has no connection to Kaggle. A newer operational snapshot may show more progress.
+Open [ShiftLab](http://127.0.0.1:4188/). Without a trusted V2 import, the default snapshot shows the 168 accepted V1 policy cells and the archived Task 15 Phase A and seed-17 receipts with their evidence timestamp. The dashboard has no connection to Kaggle. The separate completed Task 15 release is available for review.
 
 ## Audit and corrections
 
@@ -28,18 +28,20 @@ V1's accepted entropy-minus-random contrast is +0.639 pp, with adjusted interval
 
 The interactive allocation demo uses 12 illustrative rows and separately shows the registered 120-image quota and pass count. At budgets 1–5, respectively, 0, 30, 60, 90 or 120 images receive the four extra views. The synthetic examples are displayed only in the demo.
 
-## Future steward release import
+## Reviewed steward release import
 
-1. Obtain the reviewed Task 15 aggregate export. The dashboard uses only `execution.json`, `primary.json` and `condition-policies.csv`. The steward or scientific reviewer should confirm these are the reviewed exported bytes against the actual release and source receipts.
-2. Have the reviewer produce a JSON manifest with `schema: 1`, `scope: "task15-reviewed-official-steward-aggregates"`, the approved `lock_sha256`, a timezone-qualified ISO `reviewed_at`, and a `files` object mapping exactly the three filenames above to their lowercase SHA-256 digests. Obtain the manifest SHA-256 through a separately trusted channel, such as the accepted scientific PR review. A checksum bundled alongside untrusted files cannot authenticate those files.
-3. Run the importer with that independently obtained digest.
+1. Export the exact Git blobs from the accepted Task 15 source commit `2c05159d33b3ab3e145774f029dff78375c5b394`. The dashboard uses only `execution.json`, `primary.json` and `condition-policies.csv`. Use a Git archive so checkout line-ending conversion cannot alter the reviewed byte hashes.
+2. Obtain the SHA-256 of the [manifest at 0ada5c2](https://github.com/ZeyadAli999/deep-learning-research-2026/blob/0ada5c2d14ad0813ea61f92aa0d7788be605ffe0/docs/v2/evidence/task15/reviewed-aggregate-manifest.json) through the separate reviewer check. The manifest binds the three import files, all 15 release artifacts and the scorer's completed receipt. A locally generated checksum provides a comparison value for review.
+3. Run the importer using the separately confirmed digest. Set `$aggregateDirectory` to the exported results directory, `$reviewedManifestPath` to the exact reviewed manifest file, and `$trustedSha256` to the independently confirmed digest.
 
 ```powershell
 python tools/build_data.py --v2-aggregates $aggregateDirectory --reviewed-manifest $reviewedManifestPath --trusted-manifest-sha256 $trustedSha256
 npm run build
 ```
 
-The builder pins the registered Phase A lock, release and receipt bindings. It checks the condition/policy grid and independently derives the primary seed means and sample SDs from reviewed condition rows. Confidence intervals remain steward-derived. The browser consumes the generated snapshot and displays its review time and manifest identity in the exported V2 report. A trusted build and serving origin are part of this boundary. No official V2 export is available for this revision, so integration and review on real steward output remain pending. The checked-in synthetic tests never build a production snapshot. Keep raw predictions, labels, per-example outputs, private artifacts and receipts containing private material out of the dashboard distribution.
+The builder checks the condition/policy grid, exact costs, complete scorer receipt binding, and primary seed means and sample SDs. Confidence intervals come from the reviewed steward release. The completed view displays two separate architecture effects, zero references and numerical axes, paired transfer summaries, and verified per-segment execution. Transfer summaries use the complete source, new-type and V1-type scopes at budget three. The policy table and heatmap use the active model, seed, corruption family and budget selection.
+
+The complete evaluation passed scientific review at the pinned Task 15 release. Official dashboard ingestion awaits the separately trusted manifest digest. The importer fixtures run in tests only. Private predictions, labels, checkpoints and credentials stay outside the dashboard distribution.
 
 ## Files and flow
 
@@ -58,12 +60,11 @@ python -m unittest discover -s tools -v
 npm run preview -- --port 43215 --strictPort
 # In another shell at the dashboard directory
 node tools/browser_qa.mjs
+# After the reviewed import and production rebuild:
+node tools/browser_qa.mjs --reviewed
 ```
 
-The TypeScript and production build passed, with eight TypeScript tests and six Python tests passing. The browser audit exercised the 1440×1000, 820×1050 and 390×960 layouts, keyboard skip navigation, accessible names on the statistics view, the pending V2 state, exact-budget demo, V1 policy and condition drill-downs, and interval toggles. It checked for viewport overflow, console warnings and errors. The project has no configured standalone linter or full accessibility conformance audit.
+The production build, nine TypeScript tests and seven Python importer tests passed. Browser checks passed at 1440×1000, 820×1050 and 390×960 before the trusted import. They covered keyboard skip navigation, accessible names, viewport overflow, the closed V2 gate, exact-budget demo, V1 policy and condition drill-downs, and the interval toggle. The production browser logged zero warnings or errors. The official V2 browser checks and captures require the independently reviewed digest.
 
-- [Desktop overview](screenshots/task16r-desktop.jpg)
-- [Tablet overview](screenshots/task16r-tablet.jpg)
-- [Mobile overview](screenshots/task16r-mobile.jpg)
-- [V1 paired effects](screenshots/task16r-v1-effects.jpg)
-- [Synthetic method demo](screenshots/task16r-method.jpg)
+- [Updated V1 interval view](screenshots/task19-preimport-v1-effects.jpg)
+- [Mobile pre-import QA](screenshots/task19-preimport-mobile.jpg)
