@@ -1,16 +1,12 @@
-# Preliminary IEEEtran build evidence
+# Unified IEEEtran build evidence
 
-Built on December 8, 2026 in the separate manuscript worktree with Tectonic 0.17.0+20260731, IEEEtran conference class and IEEEtran BibTeX style. The final build used the cached public TeX resources after retrieving the missing font from the standard Tectonic bundle. Times New Roman is selected through the same XeTeX path as the accepted V1 build. No training or evaluation computation entered this build.
+Task 19 compiled the named paper and supplement with Tectonic 0.17.0, the IEEEtran conference class, IEEEtran BibTeX style and Poppler. The first cache-only build stopped on a missing CM Type 1 font. A normal build cached the standard resources, and the final cache-only builds succeeded. The revised XeTeX font declaration removed the previous font-shape fallback. The final TeX logs contain no underfull/overfull boxes, missing characters, unresolved references, or unresolved citations. The host font loader reported a Fontconfig configuration notice during compilation.
 
-| Check | Observed result |
-|---|---|
-| PDF format | US Letter, 612 × 792 pt, five physical pages. Introduction starts on page 1 and Conclusion ends on page 4, so four pages count as main text. |
-| References and floats | 14 resolved references, two original vector methodology diagrams and three tables. The two architecture columns contain 12 explicit Pending entries. |
-| Rendering | Poppler rendered all five pages at a 1,100-pixel long edge. The first visual pass caught overlapping diagram labels. The revised diagram anchors and all five final pages were visually inspected. Both diagrams are vector and the PDF has zero raster image objects. All extracted text blocks are within the page boundaries. |
-| Compiler diagnostics | No overfull boxes, undefined citations or undefined references in the final log. The log retains underfull line notices and a font-shape fallback diagnostic, plus host font discovery warnings. The rendered pages and captions remained legible. |
-| V1 numbers | Ran the existing aggregate-table generator with its single write intercepted in memory. Its output matched the frozen V1 numeric source. It checked 90 epoch records, 24 seed-condition caches, matched budgets, flip identities and both paired point effects. |
-| V2 factual scope | Checked the 7,200 IDs, 7,271 eligible IDs, 329 duplicate exclusions, 2,400 V1 exposed IDs and zero overlaps against committed Phase A evidence. Confirmed 75 label-free condition identities, 6 frozen backbones, 12 coefficient digests and 48 development candidates. Clean-validation results and support claims come from the accepted Task 14 aggregates. |
+| Artifact | Pages | SHA-256 |
+|---|---:|---|
+| `unified-manuscript.pdf` | 6 | `22901af2b12316f39c90fb881f247067aeb4d959cf470430209a639ffbc59c32` |
+| `unified-supplement.pdf` | 3 | `dc11c859f48c9a4ea2a6900459c40d628a439657da3f5ab4a8c05b329d9cf91b` |
 
-PDF SHA-256 `69f4a2e9a53937be083e84400536811c08db8a1b8b0e960930ac050673372fc8`.
+Poppler rendered every page at a 1,280-pixel long edge. The paper was visually checked for table alignment, two-column layout, plotted seed markers, legends, mathematics and diagram labels. The supplemental plots and linked tables were visually checked. Figure objects are vector. The paper ends its Conclusion on page 5, with the conservative main-section page count at six, below eight.
 
-The V1 artifacts referenced by this draft come from the accepted frozen release. The V2 target tables and plots require the signed-off steward aggregates. See [the integration checklist](README.md#final-result-integration) before replacing the pending fields.
+The original V1 figure and table scope comes from the archival V1 build and accepted estimands. The CPU cross-check verified all 15 frozen V2 Git blob identities, 9,900 scoped rows and 450 groups, the six primary seed effects, both interval pairs and sample SDs, stratum summaries, flip and oracle claims, and the V1 effect macros. It also checked the four exact vector figure copies and all 27 PDF pages across the paper, supplement and talk. See the [claim-to-evidence matrix](CLAIM_TO_EVIDENCE.md) for the scopes and the [build commands](README.md#reproduce).
