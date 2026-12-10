@@ -1,6 +1,6 @@
 # Unified V1+V2 defense question bank
 
-Answer within the registered scope. The reviewed Task 15 aggregates provide both primary effects, descriptive diagnostics and the verified scorer record. The recommended speakers are rehearsal roles.
+Answer within the registered scope. The reviewed Task 15 aggregates provide both primary effects, descriptive diagnostics and the verified scorer record. The team has confirmed the talk order. The examiner directs the defense questions. Use the [personal study guides](PERSONAL_STUDY_GUIDES.md) alongside this full bank.
 
 ## Research question and prior work
 

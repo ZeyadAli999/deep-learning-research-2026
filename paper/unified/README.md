@@ -28,6 +28,6 @@ The four V2 figures are exact copies of the vector PDFs from the reviewed Task 1
 |---|---|
 | IEEEtran conference manuscript and length | Six US Letter pages total. Introduction starts on page 1 and conclusion ends on page 5. Counting Limitations, Author Contributions and the AI disclosure conservatively gives six pages, below the eight-page main-text cap. |
 | Prespecified hypotheses, statistics and limitations | Four primary estimates with seed effects, sample SDs and both intervals. V1 budget drift and fixed-three result remain visible. V2 adverse effects, corruption shift, ablations, oracle and limits appear in the paper and supplement. |
-| Author Contributions and AI use | The named statement uses the team lead's previously confirmed author order, affiliation and roles. Verify additional V2 attribution, final authorship consent and each member's personal evidence before submission. |
+| Author Contributions and AI use | The named statement uses the confirmed author order, affiliation, and responsibility allocation. Confirm personal evidence and obtain final submission approval. |
 | Reproducibility | Includes source, vector assets, PDF builds, figures from pinned aggregate blobs and a claim-to-evidence cross-check. Review the final presentation and dashboard separately. |
 | Course logistics | Final due December 20, 2026, internal target December 18. Exact submission hour, route, individual peer evaluations, instructor access and final tag remain human release checks. External venue submission is a separate approval. |

@@ -19,7 +19,7 @@ The guide requires the named PDF and LaTeX source, a repository link with the su
 
 ## Rehearsal
 
-Use the [speaker cues](../../paper/unified-talk/PRESENTER_NOTES.md) and [52-question bank](../../paper/unified-talk/DEFENSE_QUESTION_BANK.md). Confirm the proposed three four-minute roles with the team. Rehearse the closing finding on slide 12: the signed score protected some correct predictions but forfeited more useful corrections, and its source-noise gains failed to transfer. Backup F holds seed estimates and both intervals.
+Use the [speaker cues](../../paper/unified-talk/PRESENTER_NOTES.md) and [52-question bank](../../paper/unified-talk/DEFENSE_QUESTION_BANK.md). Follow the confirmed four-minute roles: Khaled Mohamed, Zeyad Said, then Rewan Mosaad. Review the [team responsibilities and evidence checklist](TEAM_RESPONSIBILITIES.md). Rehearse the closing finding on slide 12: the signed score protected some correct predictions but forfeited more useful corrections, and its source-noise gains failed to transfer. Backup F holds seed estimates and both intervals.
 
 Build ShiftLab in advance. Open the labeled allocation demo for the 25-second quota example. For defense, open Statistical Analysis and show the two adjusted intervals and the transfer table. Use slides 3, 11, 12 and Backup F if the browser or projector setup fails. Time a live rehearsal and test readability from the back of the room.
 

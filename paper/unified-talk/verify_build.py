@@ -47,6 +47,10 @@ for expected, (slide, fm, fs, tm, ts, name) in enumerate(slots, 1):
     end = stop
     speakers[name] = speakers.get(name, 0) + stop-start
 assert end == 720 and sorted(speakers.values()) == [240, 240, 240]
+assert [slot[-1] for slot in slots] == ["Khaled"] * 4 + ["Zeyad"] * 4 + ["Rewan"] * 4
+assert "awaits steward scoring" not in notes
+for slide, name in enumerate([slot[-1] for slot in slots], 1):
+    assert f"**{slide} — {name}," in notes
 questions = (base / "DEFENSE_QUESTION_BANK.md").read_text(encoding="utf-8")
 assert re.findall(r"^(\d+)\. \*\*", questions, re.M) == list(map(str, range(1, 53)))
 print("18 widescreen slides, in-bounds text, vector plots, V1 labels and reviewed V2 figures verified.")

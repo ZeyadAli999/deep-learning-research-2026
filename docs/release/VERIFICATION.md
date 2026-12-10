@@ -25,3 +25,15 @@ python scripts/verify_course_release.py
 [Paper and supplement build](../../paper/unified/README.md#reproduce) · [Talk build](../../paper/unified-talk/README.md#build-and-verification) · [Browser checks](../../dashboard/README.md#verification)
 
 These steps use the aggregates and synthetic fixtures. Raw predictions, checkpoints, labels, and the qualified steward environment are required for private target replay. The authorized steward's independent bootstrap check is documented at the accepted release. [Verifier status, steward exception and scorer completion](../v2/TASK15_STEWARD_RECOVERY.md) · [Claim-to-evidence matrix](../../paper/unified/CLAIM_TO_EVIDENCE.md)
+
+## Task 21 editorial regression
+
+| Check | Result |
+|---|---|
+| Scientific regressions | 66 CPU tests passed across V1 and V2. |
+| Dashboard | Production build passed. 10 TypeScript tests and 8 importer tests passed. Production browser checks passed at desktop, tablet and mobile sizes, including filter interactions, accessible control names and console checks. |
+| Git and aggregate integrity | The course verifier confirmed six pinned ancestors, all 15 reviewed release blobs, 9,900 scoped rows, six primary seed effects, PDF source values, links and aggregate privacy checks. The accepted aggregate files, figure sources and experiment code have identical Git contents. |
+| PDF and presenter checks | The 6-page paper, 3-page supplement and 18-page talk rebuilt. The unchanged supplement and talk match their reviewed hashes. The presentation check verified speaker order, three 240-second slots and the 52-question bank. [PDF evidence](../../paper/unified/BUILD.md) |
+| Dependency audit | The existing dashboard development dependency tree reported a low advisory on esbuild and a high advisory on Vite. The production-only npm audit reported zero findings. The reviewed lockfile was retained. |
+
+The editorial scope covers current submission material. Historical snapshots and review records retain their original wording.
