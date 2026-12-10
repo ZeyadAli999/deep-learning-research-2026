@@ -1,0 +1,42 @@
+{
+  "files": {
+    "condition-policies.csv": "c73534cbb20a49ad5c0e51c6a609f3c822939a870cf069902beea118454e7a40",
+    "execution.json": "906653635462e3ca9832b40fbc8851a4b36352ef4940e7fdf625d89499e12d29",
+    "primary.json": "578b3d38717f8115d4c695da11623b0988bd1d90f624941d5ae3aaaa67f49c07"
+  },
+  "lock_sha256": "2244d1e37be130e5345f1c38ad9660f263aa3537fae79aa9864f085784d11d62",
+  "release_files": {
+    "RESULTS.md": "532449aed4a96cd28d2295d930bfbf955b99b25d95891ecf28785e96c62b8001",
+    "authenticated-score-execution.json": "46ccd0201a36ccb338d94e742bbd4167e76c5abe4281fa11e0f2ccc0bbd92dd5",
+    "budget-accuracy.pdf": "26ff2e9418bbaa60ec008d8ff3bc20a96d4908562da3ff64fc3197c3638d40cf",
+    "calibration-and-headroom.pdf": "450bf5903ea034b90362be6d29021595fe5449b05e34bd5f35b90aaa5dcacc95",
+    "calibration-bins.csv": "05cff23195d485288eb36fef963dedbd9e3eb4e282f7fb05a42da12bdd91cc16",
+    "calibration-events.csv": "344f1922d7a6e80200752ff818df74fdafc8ce50a4dd227571a7a6b0fbfdbad3",
+    "condition-contrasts.csv": "a1a3d6ac763384862e94929a254a9b069534a89cc5220b09b81fbc5a2445061e",
+    "condition-policies.csv": "c73534cbb20a49ad5c0e51c6a609f3c822939a870cf069902beea118454e7a40",
+    "corruption-and-flips.pdf": "596cbc3207123673b4a87076cd8a37c8f895da24fdca3607ccbd9366f63f6dd6",
+    "execution.json": "906653635462e3ca9832b40fbc8851a4b36352ef4940e7fdf625d89499e12d29",
+    "independent-score-audit.json": "0a176e924530378315b48c8e49f4afb48cace474d60c5448ee0be211e4a5ef8c",
+    "oracle-headroom.csv": "ee3807bcd0ccaf606842d3136d6c483d82916f2e036ebe4cfb5591320d20a258",
+    "primary-intervals.pdf": "aaa124f54dcdca034ae41456f590ae7ce9a77d02bf836ef18a80567ad84d7aae",
+    "primary.json": "578b3d38717f8115d4c695da11623b0988bd1d90f624941d5ae3aaaa67f49c07",
+    "secondary.json": "95a4e738a22c6f83c9ed4e134868ba325b2aa1e38da0a8ea8790f1c4d4d4266d"
+  },
+  "reviewed_at": "2026-12-10T02:39:52.179+02:00",
+  "schema": 1,
+  "scope": "task15-reviewed-official-steward-aggregates",
+  "scorer": {
+    "notebook": "zeyadsaid777/aie332-t15-locked-steward/2",
+    "receipt_sha256": "8ff1de2eb7a7264410ae52437cb055de833fac5abc6b608f298c77f5fbea7b79",
+    "status": "COMPLETE"
+  },
+  "source_commit": "2c05159d33b3ab3e145774f029dff78375c5b394",
+  "source_path": "docs/v2/evidence/task15/results",
+  "verifier": {
+    "approval_commit": "436c4845c5df46b9af4262c68c450adfd7788e86",
+    "human_steward_approved_at": "2026-12-10T02:14:13.352+02:00",
+    "notebook": "zeyadsaid777/aie332-t15-seal-verifier/2",
+    "receipt_sha256": "c26423a0633c8dbd7a43b653f56ed26baac8b667ac17a5dc5eb893c66e36e638",
+    "status": "CANCEL_ACKNOWLEDGED"
+  }
+}
