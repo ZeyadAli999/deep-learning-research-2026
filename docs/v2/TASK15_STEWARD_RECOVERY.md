@@ -4,6 +4,22 @@
 
 The local accepted verifier receipt, labels staging, score receipt and aggregate release are absent. This report records a verified scientific artifact from a terminal attempt, **not acceptance of that attempt**. Task 15R performed only read-only cloud queries and local verification. It did not submit further jobs, promote the receipt, stage labels or score.
 
+## Reviewed Option A decision record
+
+The project owner selected Option A after reviewing Draft PR #15 at `2551eb13500b40370fdf1d3c4ca9fae4d5ca3bc3`, conditional on approval by the responsible human steward. The proposed one-time operational exception applies only to `zeyadsaid777/aie332-t15-seal-verifier/2`. Its original terminal status remains **`CANCEL_ACKNOWLEDGED`** for exceeding the notebook execution cap. The exact timeout phase is unresolved. The rationale is the worker's atomic final scientific write, authenticated exact-version retrieval and independent label-free verification of the output and its inputs. The original notebook, launch ledger, logs and receipt bytes are retained.
+
+| Binding | SHA-256 |
+|---|---|
+| Authenticated receipt | `c26423a0633c8dbd7a43b653f56ed26baac8b667ac17a5dc5eb893c66e36e638` |
+| Frozen lock | `2244d1e37be130e5345f1c38ad9660f263aa3537fae79aa9864f085784d11d62` |
+| Staged matrix | `e9cd7a3c803adcba5479020fee784558bac3815f57adc0c067496708907adffe` |
+
+The fresh independent programmatic audit completed at **02:06:33 Cairo on December 10, 2026** in 15.91 seconds on local CPU. It verified all 450 unique sealed shards and archived copies, all 7,200 independently reconstructed IDs in order, all 594,000 label-free logical budget checks, 75 condition inputs, six checkpoint files and six predictor files binding 12 fits. The lock, matrix, receipt, seals and ID-order hashes matched. The frozen scientific source matched the approved release. No official labels were staged or read. This was an automated verification, with human approval still pending.
+
+The authenticated meter recheck at **02:04:40 Cairo** found 31.8 primary and 25.8 collaborator Task 15 GPU minutes used, or **57.6 of 90 minutes** combined. With the 34-minute collaborator reservation replacing its measured use and the 11-minute scorer cap plus 0.6-minute rounding allowance, the conservative prospective total was **77.4 minutes**, leaving **12.6 minutes**. The primary and collaborator accounts had 28.25 and 29.57 quota hours remaining, respectively. The authenticated verifier version remained terminal and version 3 returned 404. The full 62-entry owned-notebook inventory contained the verifier and no exact scorer. The 30-entry owned-dataset inventory contained the seal input and no exact steward label input. Direct scorer and label-input lookups returned permission errors. The local launch ledger contained no score submission, and both execution supervisors had exited.
+
+**Responsible human steward, authorization and approval timestamp: pending.** This record predates label staging, receipt promotion and scoring. Keep the original receipt in private evidence until the steward explicitly approves these exact bindings. Record that approval and its timestamp here before promoting the receipt. Recheck remote status and both meters at the actual handoff. Use the original label-alignment and scoring procedures, require genuine `COMPLETE` for scoring, and audit the private score outputs before releasing reviewable aggregates.
+
 ## What the notebook finished
 
 The exact saved execution version contains a single code cell. It matches the retained setup preview and staged source byte for byte. Metadata confirms private offline Tesla T4, with the three expected source, offline dependency and seal-matrix datasets and no label, model or other notebook mounts. Kaggle's read-back omits dataset version suffixes. The local metadata specifies version 1 for the inputs, and the executed cell independently checks the bound file bytes, source archive or object digests and source identity.
