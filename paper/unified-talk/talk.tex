@@ -229,48 +229,74 @@ Rank test cost & 3 passes/image & 3 passes/image\\
 \end{tikzpicture}
 \end{center}
 \vspace{5mm}
-\textbf{16.2 million} planned shared-cache image-view forwards.\\
+\textbf{16.2 million} actual shared-cache image-view forwards.\\
 \medskip
 \textbf{360 logical passes} per chunk for a three-pass policy.\\
 \smallskip
-\small The evaluation does not benchmark online policy latency or energy.
-\src{Task 15 evaluation lock and V2 Experiment Matrix. This figure describes the workflow.}
+\small Task 15 used 67.2 GPU account-meter minutes across the two accounts.
+\src{Task 15 authenticated execution and independent score audit.}
 \end{frame}
 
-\begin{frame}[t]{V2 primary effects await steward scoring}
+\begin{frame}[t]{Signed benefit lost accuracy on both backbones}
 \capline{Signed benefit minus entropy, 45 new-type conditions, exactly three passes/image.}
-\vspace{5mm}
 \begin{center}
-\renewcommand{\arraystretch}{1.45}
-\begin{tabular}{@{}lll@{}}
+\begin{tikzpicture}[x=26cm,y=8mm]
+\draw[ruleline] (-.24,.55)--(.025,.55);
+\draw[muted,densely dotted,thick] (0,.55)--(0,3.2);
+\foreach \at/\lab in {-.20/{-0.20},-.15/{-0.15},-.10/{-0.10},-.05/{-0.05},0/{0}} {
+  \draw[muted] (\at,.55)--(\at,.40);
+  \node[below,font=\small] at (\at,.40) {\lab};
+}
+\node[left,font=\small,align=right] at (-.24,2.6) {ResNet-20};
+\node[left,font=\small,align=right] at (-.24,1.4) {MobileNetV2-0.5};
+\draw[violet!70,line width=2.8pt] (\VTwoResAdjLo,2.6)--(\VTwoResAdjHi,2.6);
+\draw[violet!70,line width=2.8pt] (\VTwoMobAdjLo,1.4)--(\VTwoMobAdjHi,1.4);
+\foreach \val in {\VTwoResSeedA,\VTwoResSeedB,\VTwoResSeedC}
+  \draw[violet,fill=paperwhite,thick] (\val,2.6) circle[radius=1.3pt];
+\foreach \val in {\VTwoMobSeedA,\VTwoMobSeedB,\VTwoMobSeedC}
+  \draw[violet,fill=paperwhite,thick] (\val,1.4) circle[radius=1.3pt];
+\fill[rust] (\VTwoResMean,2.6) circle[radius=2.3pt];
+\fill[rust] (\VTwoMobMean,1.4) circle[radius=2.3pt];
+\node[right,font=\small] at (.029,2.6) {$-0.1542$ pp};
+\node[right,font=\small] at (.029,1.4) {$-0.1048$ pp};
+\node[below,font=\small] at (-.101,-.20) {Accuracy difference (percentage points)};
+\end{tikzpicture}
+\end{center}
+\small Open circles mark seeds. Filled dots mark means. Bars show Bonferroni-adjusted 97.5\% intervals.
+\src{Reviewed Task 15 primary effects. The intervals condition on the fitted models and registered conditions.}
+\end{frame}
+
+\begin{frame}[t]{Fewer harmful flips came with more lost corrections}
+\capline{Changes below are signed benefit minus entropy at three passes/image.}
+\begin{columns}[T,onlytextwidth]
+\column{.51\textwidth}
+\eyebrow{Flips on the 45 new conditions}
+\small
+\begin{tabular}{@{}lrr@{}}
 \toprule
-\textbf{Architecture} & \textbf{Effect and seed SD} & \textbf{95\% and adjusted 97.5\% CI}\\
+ & ResNet & MobileNet\\
 \midrule
-ResNet-20 & Pending & Pending\\
-MobileNetV2-0.5 & Pending & Pending\\
+Helpful & $-0.8702$ & $-0.5499$\\
+Harmful & $-0.7159$ & $-0.4451$\\
 \bottomrule
 \end{tabular}
-\end{center}
-\vspace{3mm}
-\stage{Two sources of variation}{Seed SD describes training-run variation. The paired bootstrap resamples the same chunks across policies and conditions, conditional on these models.}
-\src{V2 Statistical Analysis Plan. Official target outcomes require a reviewed steward release.}
-\end{frame}
-
-\begin{frame}[t]{What the paired studies let us conclude}
-\vspace{4mm}
-\begin{columns}[T,onlytextwidth]
-\column{.46\textwidth}
-\eyebrow{V1 \quad An observed result}
-Noise calibration can reduce mean absolute drift and still miss the budget.
-\medskip\par At exact cost, entropy improved on random. Fixed-three led descriptively.
-\column{.47\textwidth}
-\eyebrow{V2 \quad A registered test}
-Does predicting both help and harm improve ranking on each backbone?
-\medskip\par The result is pending. Report both architectures and the fixed-TTA reference.
+\medskip\par
+Helpful losses outweigh harm reductions. Fixed-three also leads signed benefit on the new types.
+\column{.45\textwidth}
+\eyebrow{Accuracy by corruption scope}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & ResNet & MobileNet\\
+\midrule
+Source noise & $+0.6352$ & $+0.3468$\\
+New types & $-0.1542$ & $-0.1048$\\
+\bottomrule
+\end{tabular}
+\medskip\par
+Source-noise gains did not carry over. The same-action oracle still has 1.95 and 1.79 pp of headroom.
 \end{columns}
-\vspace{3mm}
-\strip{Scope: one image benchmark, one view bundle and offline chunks. The results do not measure deployment speed.}
-\src{Accepted V1 findings and prespecified V2 design. Directed defense follows.}
+\src{Reviewed Task 15 condition-policy and oracle aggregates. All differences are percentage points.}
 \end{frame}
 
 \appendix
@@ -350,14 +376,25 @@ Fits help and harm explicitly. Tests their difference against help-only under an
 \src{Task 07, V2 Predictor, Task 15, and unified manuscript reproducibility checklist.}
 \end{frame}
 
-\begin{frame}[t]{Backup F. Interpret every V2 outcome}
-\begin{itemize}
-\item Both adjusted lower endpoints above zero support improvement on the two tested backbones.
-\item One qualifying interval supports that backbone only. An interval containing zero leaves improvement unresolved.
-\item An interval wholly below zero supports worse accuracy relative to entropy in that scope.
-\item Compare practical magnitude, fixed-prefix accuracy, flip rates and ablations independently of the primary decision.
-\item Label-only oracle headroom bounds gains from this exact action. It cannot allocate upgrades in deployment.
-\end{itemize}
-\src{Registered V2 analysis. These are interpretation rules and contain no target results.}
+\begin{frame}[t]{Backup F. Registered V2 effects by seed}
+\capline{Signed benefit minus entropy rank in percentage points.}
+\small
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & ResNet-20 & MobileNetV2-0.5\\
+\midrule
+Seed 17 & $\VTwoResSeedA$ & $\VTwoMobSeedA$\\
+Seed 41 & $\VTwoResSeedB$ & $+\VTwoMobSeedB$\\
+Seed 83 & $\VTwoResSeedC$ & $\VTwoMobSeedC$\\
+Mean $\pm$ sample SD & $\VTwoResMean\pm\VTwoResSd$ & $\VTwoMobMean\pm\VTwoMobSd$\\
+95\% paired interval & $[\VTwoResOrdLo,\VTwoResOrdHi]$ & $[\VTwoMobOrdLo,\VTwoMobOrdHi]$\\
+Adjusted 97.5\% interval & $[\VTwoResAdjLo,\VTwoResAdjHi]$ & $[\VTwoMobAdjLo,\VTwoMobAdjHi]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\medskip
+Both adjusted intervals are adverse. The 0.20 pp scale informs practical interpretation. The adjusted intervals determine the hypothesis decisions.
+\src{Reviewed Task 15 primary effects, 45 new conditions, exactly three logical passes/image.}
 \end{frame}
 \end{document}

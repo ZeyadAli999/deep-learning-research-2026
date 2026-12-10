@@ -14,7 +14,7 @@ Speaker ownership is proposed for rehearsal. Each presenter should confirm their
 | 8 | 7:00–8:00 | Zeyad | Explain identity-only features, development isolation and the two ablations. |
 | 9 | 8:00–9:00 | Khaled | Define the disjoint test populations and how the two architectures relate. |
 | 10 | 9:00–9:55 | Khaled | Explain the independent seal and label gates and define the computation units. |
-| 11 | 9:55–11:00 | Khaled | Show the two registered comparisons, their pending state and how uncertainty is reported. |
+| 11 | 9:55–11:00 | Khaled | Explain both adverse primary effects and distinguish seed markers from the paired intervals. |
 | 12 | 11:00–12:00 | Khaled | State the supported conclusions and limits before handing over to the graders. |
 
 ## Main talk
@@ -37,21 +37,21 @@ Speaker ownership is proposed for rehearsal. Each presenter should confirm their
 
 **9 — Khaled, 8:00–9:00.** “We keep the original three ResNet-20 checkpoints and add independently trained MobileNetV2-0.5 models at the same three numerical seed labels. Each V2 policy comparison uses the same backbone and test IDs. The 7,200 new official IDs exclude all V1 exposure and the pinned duplicate list. We evaluate 15 corruption types at five severities. The primary test uses 45 conditions from nine types absent from V1 scoring and predictor development. Only weather is an entirely new family relative to both. Because the studies use different IDs and different condition mixes, their raw accuracy means cannot estimate a change caused by switching policies.” Cite V2 Protocol and Phase A.
 
-**10 — Khaled, 9:00–9:55.** “The cache computes all five views once per image and condition for every checkpoint. That is 16.2 million planned image-view passes and it lets us replay several policies on identical evidence. A three-pass policy still spends exactly 360 logical passes per chunk. These are different measures. Inference keeps official labels isolated. The verifier replays sealed outputs and checks their cost and identity, and the steward can then score the pairs. Timing the shared cache does not tell us deployed policy latency: an online system would also handle view creation, batching, ranking and transfers.” Cite V2 Experiment Matrix and Task 15. Keep operational details in the discussion if asked.
+**10 — Khaled, 9:00–9:55.** “Each image and condition has five cached views for each checkpoint. We counted 16.2 million actual image-view forwards. A three-pass allocator still spends 360 logical passes on a chunk. All 450 shards passed independent verification before labels were staged. The scorer completed. The complete run used 67.2 GPU account-meter minutes across both accounts. These are separate measurements. An online latency claim would need to time batching, transforms, transfers and ranking.” Cite the authenticated Task 15 record. If asked, distinguish the original timeout from the steward’s one-time acceptance of its exact verifier receipt.
 
-**11 — Khaled, 9:55–11:00.** “Here are the two comparisons we committed to: signed benefit minus entropy on each backbone, at three passes and on the 45 new-type conditions. We are awaiting reviewed scores, so both rows are pending. Each will report three seed effects and a mean with sample SD. That SD is how far the training runs vary. The paired bootstrap instead resamples whole chunk positions together across seeds, conditions and policies. It gives uncertainty over the observed chunk population conditional on these models. We adjust the intervals for the two architecture hypotheses. Both lower endpoints must exceed zero to support improvement on both architectures. An interval spanning zero leaves the registered improvement unresolved.” Cite V2 Statistical Analysis.
+**11 — Khaled, 9:55–11:00.** “Zero is the dotted line. Both adjusted intervals are on its left. Signed benefit cost 0.1542 percentage points on ResNet-20 and 0.1048 on MobileNetV2-0.5 relative to entropy. Those are the two registered tests at three passes on the 45 new conditions. Open circles show seed effects. One MobileNet seed effect is slightly positive. The intervals instead resample chunks, using the same positions across all comparisons, conditional on these models. The seed SD and both types of interval are on Backup F. These are small mean differences, and both adjusted intervals support a disadvantage in the registered scope.” Cite Task 15 primary.json.
 
-**12 — Khaled, 11:00–12:00.** “V1 has two supported statements within its tested setting. Noise calibration improved average transfer and still underspent. Entropy placed extra views better than random at equal logical cost, while uniform fixed-three remained descriptively ahead. V2 asks whether measuring likely gain and likely harm directly improves the same selective decision. We will report both backbones, including a negative or unclear result, and inspect helpful and harmful flips and fixed TTA. The scope is small images, synthetic corruptions and offline chunks. There is no basis here to promise a latency gain on a streamed workload.” Finish near 12:00. “Thank you. We can take questions on our design, results and verification.”
+**12 — Khaled, 11:00–12:00.** “Signed benefit avoided harmful upgrades, but it passed over more helpful upgrades. That imbalance accounts for the accuracy loss on both backbones. It performed favorably on the two source-noise types and lost accuracy on new types. That pattern is consistent with limited transfer. It cannot identify a cause. Fixed-three also led on the new types. The oracle shows room to improve assignment under the same quota, using outcomes we cannot see when choosing. Take this together with V1: calibration and an exact quota solve different problems, and a better-motivated score still needs a test under shift.” Close before 12:00 and open the directed defense.
 
 ## Offline fallback and backup cues
 
-- **Demo, 25 seconds within slide 3.** Open ShiftLab locally before presenting and navigate to Interactive Demo. Show the synthetic marker. Select 2 and then 3, and point to the movement from 30 to 60 upgraded images. Compare the two selections at 3 and read the same 360 passes. Use fullscreen or zoom so the two lists are visible. Keep the pending V2 workspace free of unreleased scores.
+- **Demo, 25 seconds within slide 3.** Open ShiftLab locally before presenting and navigate to Interactive Demo. Show the synthetic marker. Select 2 and then 3, and point to the movement from 30 to 60 upgraded images. Compare the two selections at 3 and read the same 360 passes. Use fullscreen or zoom so the two lists are visible. Keep this example marked synthetic. If the reviewed official dashboard build is available, prepare Statistical Analysis as a second tab for the directed defense. Use the two architecture rows and the zero line. The PDF remains the live-talk fallback.
 - **Fallback.** Open slide 3 in the PDF, point to the two rows and give the `120 + 4 × 60 = 360` explanation. Backup A shows the entire one-to-five budget grid. This uses the same time slot without a browser. Keep the PDF locally available.
 - **Backup B.** Point to the two adjusted intervals and distinguish the actual units and the training-seed SD.
 - **Backup C.** Explain why the four masks reproduce uniform expected additive counts and why whole chunks are resampled.
 - **Backup D.** Acknowledge ARoute's signed derivation and show the distinct action and implemented score.
 - **Backup E.** Separate the numerical precision paths and cost definitions. Ask the presenter named by the examiner to describe their part.
-- **Backup F.** Use the registered rules to discuss mixed or negative outcomes without changing the comparison.
+- **Backup F.** Read the exact seed-specific effects, sample SDs and both intervals. Point to the small positive MobileNet seed effect and to the separate adverse macro interval.
 
 ## Five-minute directed rehearsal
 
@@ -59,7 +59,7 @@ Speaker ownership is proposed for rehearsal. Each presenter should confirm their
 |---|---|---|
 | 0:00–1:20 | Rewan | What insight does this add given ARoute and learned TTA? |
 | 1:20–2:50 | Zeyad | Derive the quota and explain why extra views cannot leak into a score. |
-| 2:50–4:20 | Khaled | What variation does your bootstrap capture, and what would a mixed V2 result mean? |
+| 2:50–4:20 | Khaled | What variation does your bootstrap capture, and why are both aggregate V2 effects adverse despite one positive MobileNet seed? |
 | 4:20–5:00 | Directed member | What specific part of the project can you verify from your own work and its evidence? |
 
 The times are allocations, not a measured rehearsal. Each member should rehearse a concise answer and keep the supporting backup slide ready. Answer the grader's directed question first and let other members supplement only if invited.
