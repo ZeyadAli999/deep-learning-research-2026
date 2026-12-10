@@ -2,6 +2,8 @@
 
 **State as of December 7, 2026, 13:33 Cairo time:** Phase A passed and the evaluation lock is frozen. ResNet-20 seed 17 has completed with 75 structurally verified official shards. The sequential runner queued seed 41. The full-matrix replay and official scoring are pending. [Frozen lock and Phase A evidence](evidence/task15/phase-a.json) · [Queue investigation and synthetic laptop qualification](TASK15_EXECUTION_RECOVERY.md)
 
+**December 10 update:** All 450 inference shards passed the retained seal and budget checks. The independent verifier wrote a receipt and reached a terminal timeout. The receipt's separate integrity audit, GPU reconciliation and recovery decision are in [Task 15R steward recovery](TASK15_STEWARD_RECOVERY.md). Official label staging and scoring remain pending scientific review of the recovery route.
+
 ## Verified inputs
 
 - Independent ID regeneration reproduced the registered 7,200 IDs in 60 chunks. The audit verified all 24 V1 exposure shards against their published lock and independently compared the V2 order with the registered selector. The new slice has zero overlap with the 2,400 V1 exposure IDs and 329 duplicate exclusions. Of 7,271 eligible IDs, the registered rule selects the first 7,200. The ordered digest is `0a0b403ceb4611ccce75020fbd088e9466fa37ddffd0fa3b204cdcb00050664c`.
