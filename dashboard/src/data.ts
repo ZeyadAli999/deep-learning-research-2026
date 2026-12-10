@@ -15,15 +15,21 @@ export type Effect = {
 };
 export type Results = { cells: Cell[]; effects: Effect[] };
 type Segment = {model: Model; seed: Seed; shards: number; seconds: number; forwards: number};
+type Diagnostics = {
+  bins: {bin: number; count: number; prediction: number | null; outcome: number | null}[];
+  events: {event: 'help' | 'harm'; prevalence: number; brier: number}[];
+  budgets: {budget: Budget; oracle: number; actual: number; headroom: number}[];
+};
 export type ReviewedResults = Results & {
   reviewedAt: string; manifestSha: string; segments: Segment[]; verifiedShards: number;
+  diagnostics: Record<Model, Diagnostics>;
 };
 export type Stage = { model: Model; seed: Seed; status: Status };
 export type Snapshot = {
   schema: 1; snapshot: string; lock: string; seeds: Seed[]; families: Record<Family, string[]>;
   v1: Results; v2: ReviewedResults | null; stages: Stage[]; gpuMinutes: number | null; gpuUpperBound: number | null; v1ActualForwards: number;
   v2ActualForwards: number;
-  runtime: { seconds: number; gpu: string; peakMiB: number; date: string; queueSeconds: number };
+  runtime: { seconds: number; gpu: string; peakMiB: number; date: string; queueSeconds: number } | null;
 };
 export type Filters = { model: Scope; seed: Seed | 'all'; budget: Budget; family: Family | 'all' };
 export const DEFAULT: Filters = { model: 'all', seed: 'all', budget: 3, family: 'all' };
@@ -47,13 +53,13 @@ export function snapshot(value: unknown): Snapshot {
   const input = value as Snapshot | null;
   if (!input || input.schema !== 1 || !Array.isArray(input.v1?.cells) ||
       input.v1.cells.length !== 168 || !Array.isArray(input.stages) || input.stages.length !== 6 ||
-      !input.families || Object.values(input.families).flat().length !== 15 || !input.runtime) {
+      !input.families || Object.values(input.families).flat().length !== 15 || (!input.v2 && !input.runtime)) {
     throw new Error('The local research snapshot is missing or incompatible.');
   }
   if (input.v2 !== null && (!input.v2 || !/^[0-9a-f]{64}$/.test(input.v2.manifestSha) ||
       !Number.isFinite(Date.parse(input.v2.reviewedAt)) || input.v2.cells?.length !== 9900 ||
       input.v2.effects?.length !== 2 || input.v2.verifiedShards !== 450 ||
-      !Array.isArray(input.v2.segments))) throw new Error('The reviewed V2 dashboard snapshot is invalid.');
+      !Array.isArray(input.v2.segments) || !input.v2.diagnostics)) throw new Error('The reviewed V2 dashboard snapshot is invalid.');
   return input;
 }
 

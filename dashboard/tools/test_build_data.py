@@ -144,6 +144,20 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "completed scoring receipt"):
             v2_data(self.path, PHASE, approval, sha(approval))
 
+    def test_rejects_changed_reviewed_diagnostics(self):
+        self.fixture()
+        self.manifest("task15-reviewed-official-steward-aggregates")
+        approval = self.path / "review.json"
+        draft = json.loads(approval.read_text())
+        draft["scorer"] = {"status": "COMPLETE", "receipt_sha256": DIGEST}
+        draft["release_files"] = {name: DIGEST for name in
+                                  ("calibration-bins.csv", "calibration-events.csv", "oracle-headroom.csv")}
+        for name in draft["release_files"]:
+            (self.path / name).write_bytes(b"tampered")
+        self.write(approval.name, draft)
+        with self.assertRaisesRegex(ValueError, "Reviewed diagnostic digest mismatch"):
+            v2_data(self.path, PHASE, approval, sha(approval))
+
 
 if __name__ == "__main__":
     unittest.main()

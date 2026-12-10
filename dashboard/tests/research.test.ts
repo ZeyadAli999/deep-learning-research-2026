@@ -95,3 +95,22 @@ test('transfer contrasts pair seeds and conditions at budget three within a back
   assert.deepEqual(transferSummary(rows,'resnet20'),{source:2,newTypes:-1,familiar:-3});
   assert.deepEqual(transferSummary(rows,'mobilenetv2-05'),{source:null,newTypes:null,familiar:null});
 });
+
+test('official snapshot retains the adverse effects and reviewed diagnostics', {skip: !data.v2}, () => {
+  const scored = data.v2!;
+  assert.equal(scored.manifestSha, '948be7d4de9ea9858fe29f0a3eace05d0249eef9437063cfae3b7848eef6af15');
+  assert.equal(data.runtime,null);
+  assert.equal(data.gpuMinutes,67.2);
+  assert.equal(data.v2ActualForwards,16_200_000);
+  assert.deepEqual(scored.effects.map(r=>[r.estimate.toFixed(6),...r.adjusted.map(v=>v.toFixed(6))]),[
+    ['-0.154218','-0.202572','-0.106377'],['-0.104835','-0.136934','-0.073456'],
+  ]);
+  for (const [model, headroom, brier] of [
+    ['resnet20','1.9461','0.02560'],['mobilenetv2-05','1.7897','0.02464'],
+  ] as const) {
+    const {bins,budgets,events}=scored.diagnostics[model];
+    assert.equal(bins.reduce((n,r)=>n+r.count,0),972_000);
+    assert.equal(budgets.find(r=>r.budget===3)?.headroom.toFixed(4),headroom);
+    assert.equal(events.find(r=>r.event==='help')?.brier.toFixed(5),brier);
+  }
+});

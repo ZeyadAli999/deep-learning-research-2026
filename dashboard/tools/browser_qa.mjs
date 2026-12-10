@@ -47,8 +47,10 @@ try {
     const {body,view}=await evaluate('({body:document.documentElement.scrollWidth,view:innerWidth})');
     assert.ok(body<=view,'No viewport overflow at '+width+'px: '+body);
   }
-  async function capture(name) {
-    await evaluate('document.fonts.ready.then(()=>window.scrollTo(0,0))'); await pause(130);
+  async function capture(name, section) {
+    await evaluate('document.fonts.ready.then(()=>'+(section?
+      'document.querySelector('+JSON.stringify(section)+').scrollIntoView()':'window.scrollTo(0,0)')+')');
+    await pause(130);
     const {data}=await call('Page.captureScreenshot',{format:'jpeg',quality:89,captureBeyondViewport:false});
     await writeFile(join(captures,'task19-'+name+'.jpg'),Buffer.from(data,'base64'));
   }
@@ -77,6 +79,7 @@ try {
   await capture('tablet');
   await size(390,960);
   await capture('mobile');
+  if (reviewed) await capture('mobile-results','.metrics');
   await click('button[aria-label="Open navigation"]'); assert.ok(await has('Interactive Demo'));
   await scope('Interactive Demo');
   for(let b=1;b<=5;b++){
@@ -95,11 +98,31 @@ try {
     assert.ok(await has('+0.6352')); assert.ok(await has('+0.3468'));
     assert.equal(await evaluate('Array.from(document.querySelectorAll(".forest-row svg")).filter(svg=>Array.from(svg.querySelectorAll("text")).some(t=>t.textContent==="0")).length'),2);
     await capture('v2-effects');
+    await click('.card-head .segmented button:nth-child(2)');
+    assert.ok(await has('Unadjusted 95%') && await has('-0.196') && await has('-0.133'));
+    await click('.card-head .segmented button:nth-child(1)');
     await choose('Model filter','mobilenetv2-05');
     assert.equal(await evaluate('document.querySelectorAll(".forest-row").length'),1);
     await scope('Model Comparison');
     await choose('Seed filter','41'); await choose('Budget filter','2');
     assert.ok(await has('MobileNetV2-0.5 · seed 41 · all evaluated corruptions · 2 passes/image'));
+    for (const budget of [1,2,3,4,5]) {
+      await choose('Budget filter',String(budget));
+      assert.equal(await evaluate('document.querySelectorAll(".scores tbody tr").length'),
+        budget===1||budget===5?1:budget===3?8:6);
+    }
+    await choose('Budget filter','3');
+    await scope('Ablation Studies');
+    assert.ok(await has('Help only') && await has('Entropy-only predictor'));
+    assert.ok(await has('Calibration and oracle headroom') && await has('1.7897') && await has('0.02464'));
+    await click('summary');
+    assert.ok(await has('Mean predicted benefit') && await has('Mean observed benefit'));
+    await capture('v2-diagnostics','[aria-label="MobileNetV2-0.5 reliability bins"]');
+    await size(390,960);
+    const axV2=await call('Accessibility.getFullAXTree');
+    assert.ok(axV2.nodes.some(n=>n.role?.value==='region' && n.name?.value==='MobileNetV2-0.5 oracle headroom'));
+    assert.ok(!axV2.nodes.some(n=>!n.ignored && ['button','combobox','link'].includes(n.role?.value) && !n.name?.value));
+    await size(1440,1000);
     await scope('Corruption Analysis');
     assert.equal(await evaluate('document.querySelectorAll(".heat button:not(:disabled)").length'),75);
     await scope('Execution Evidence');

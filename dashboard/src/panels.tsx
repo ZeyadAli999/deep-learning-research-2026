@@ -75,7 +75,7 @@ export function Policies({ rows, version, onPolicy }: {rows: SummaryRow[]; versi
     const difference = key === 'policy' ? (POLICY[a.policy] || a.policy).localeCompare(POLICY[b.policy] || b.policy) : a[key]-b[key];
     return sort.desc ? -difference : difference;
   }), [rows,sort]);
-  if (!rows.length) return <Empty locked={version === 'V2'} title={version === 'V2' ? 'Scored V2 comparisons pending' : 'No scores match the filters'}
+  if (!rows.length) return <Empty title="No scores match the filters"
     text={version === 'V2' ? 'Registered policies and budget levels are available in the protocol and demo.' : 'Change model, family, or logical budget to see V1 rows.'}/>;
   return <div className="table-scroll"><table className="scores"><thead><tr>{fields.map(([key,label]) =>
     <th key={key} aria-sort={sort.key===key ? (sort.desc?'descending':'ascending') : 'none'}><button onClick={() =>
@@ -116,6 +116,32 @@ export function Demo({ initial }: {initial: Budget}) {
   </Card>;
 }
 
+export function V2Diagnostics({ result, models }: {result: NonNullable<Snapshot['v2']>; models: (keyof typeof MODEL)[]}) {
+  return <Card title="Calibration and oracle headroom" detail="45 new-type conditions · all three seeds per backbone">
+    {models.map(model=>{
+      const {events,bins,budgets}=result.diagnostics[model];
+      return <section className="scope-section" key={model}>
+        <h3>{MODEL[model]}</h3>
+        <p className="footnote">Full five-view upgrade. {events.map(row=>
+          human(row.event)+' prevalence '+fmt(100*row.prevalence,2)+'% · Brier '+fmt(row.brier,5)).join(' / ')}</p>
+        <details className="primary-scope"><summary>Reliability bins</summary>
+          <div className="timeline-scroll" tabIndex={0} role="region" aria-label={MODEL[model]+' reliability bins'}><table className="timeline">
+            <thead><tr><th scope="col">Bin range</th><th scope="col">Count</th><th scope="col">Mean predicted benefit</th><th scope="col">Mean observed benefit</th></tr></thead>
+            <tbody>{bins.map(row=><tr key={row.bin}><th scope="row">{fmt(-1+row.bin/5,1)} to {fmt(-1+(row.bin+1)/5,1)}</th>
+              <td>{count(row.count)}</td><td>{row.prediction===null?'—':fmt(row.prediction,5)}</td><td>{row.outcome===null?'—':fmt(row.outcome,5)}</td></tr>)}</tbody>
+          </table></div>
+        </details>
+        <div className="timeline-scroll" tabIndex={0} role="region" aria-label={MODEL[model]+' oracle headroom'}><table className="timeline">
+          <thead><tr><th scope="col">Passes/image</th><th scope="col">Policy accuracy (%)</th><th scope="col">Oracle accuracy (%)</th><th scope="col">Headroom (pp)</th></tr></thead>
+          <tbody>{budgets.map(row=><tr key={row.budget}><th scope="row">{row.budget}</th>
+            <td>{fmt(row.actual,4)}</td><td>{fmt(row.oracle,4)}</td><td>{fmt(row.headroom,4)}</td></tr>)}</tbody>
+        </table></div>
+      </section>;
+    })}
+    <p className="footnote">The oracle allocates the same quota using scored outcomes. The policy uses signed benefit at budgets 2–4 and the shared endpoints at 1 and 5.</p>
+  </Card>;
+}
+
 export function Runtime({ snapshot }: {snapshot: Snapshot}) {
   if (snapshot.v2) {
     const reviewed = snapshot.v2;
@@ -135,7 +161,8 @@ export function Runtime({ snapshot }: {snapshot: Snapshot}) {
       <a className="plain-link inline-link" href="https://github.com/ZeyadAli999/deep-learning-research-2026/blob/2c05159d33b3ab3e145774f029dff78375c5b394/docs/v2/evidence/task15/results/authenticated-score-execution.json" target="_blank" rel="noreferrer">Open authenticated scoring evidence <ExternalLink size={13}/></a>
     </Card>;
   }
-  return <Card title="Shared-cache execution" detail={'Kaggle verification receipt · ResNet-20 seed 17 · '+new Date(snapshot.runtime.date).toLocaleString('en-GB',{timeZone:'Africa/Cairo'})+' Cairo'} extra={<Tag tone="teal">Verified receipt</Tag>}>
+  if (!snapshot.runtime) return <Empty title="Execution evidence unavailable" text="Generate the reviewed aggregate snapshot." />;
+  return <Card title="Archived seed-17 execution" detail={'Kaggle verification receipt · ResNet-20 seed 17 · '+new Date(snapshot.runtime.date).toLocaleString('en-GB',{timeZone:'Africa/Cairo'})+' Cairo'} extra={<Tag tone="teal">Verified receipt</Tag>}>
     <div className="runtime-grid"><div><Clock3 size={18}/><b>{fmt(snapshot.runtime.seconds,1)} s</b><span>Worker wall time</span></div>
       <div><Database size={18}/><b>{count(snapshot.runtime.peakMiB)} MiB</b><span>Peak reserved VRAM</span></div>
       <div><Zap size={18}/><b>{snapshot.runtime.gpu}</b><span>Accelerator</span></div></div>

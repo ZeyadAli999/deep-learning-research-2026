@@ -4,7 +4,7 @@ import { Activity, ArrowDownToLine, ArrowRight, BarChart3, BookOpenText, ChartNo
 import '@fontsource-variable/inter';
 import './styles.css';
 import { Curve, Empty, Forest, Gate, Gauge } from './charts';
-import { Card, Demo, Heatmap, Legend, Policies, PolicyDrill, Reports, Runtime, Tag } from './panels';
+import { Card, Demo, Heatmap, Legend, Policies, PolicyDrill, Reports, Runtime, Tag, V2Diagnostics } from './panels';
 import { count, coverage, csv, DEFAULT, fmt, human, mean, MODEL, policySummary, selectCells, signed, snapshot, transferSummary, V2_BUDGETS, POLICY, type Budget, type Filters, type Seed, type Snapshot, type Stage, type Version } from './data';
 import { Timeline } from './panels';
 
@@ -31,12 +31,14 @@ const captions: Record<View,string> = {
   'Reports & Reproducibility':'Open the study protocol, aggregates and reproducibility evidence.',
 };
 type Event = {category: Exclude<Category,'All'>; title: string; text: string; stamp: string; target: View};
+const cairoStamp = (value: string) =>
+  new Date(value).toLocaleString('en-GB',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'}) + ' Cairo';
 function events(data: Snapshot, v: Version): Event[] {
   const released: Event = {category:'Results',title:'V1 results verified',text:'Scored aggregates and adjusted intervals are available for the course release.',stamp:'Dec 5 · Task 07',target:'Statistical Analysis'};
   if (v==='V1') return [released,{category:'Verification',title:'24 prediction seals verified',text:'The steward verified all seed-condition outputs before scoring.',stamp:'Dec 5 · Task 07',target:'Experiments'}];
   return [
     ...(data.v2 ? [
-      {category:'Results',title:'V2 locked results available',text:'Signed benefit trailed entropy on both backbones on the registered new types.',stamp:data.snapshot,target:'Statistical Analysis'} as const,
+      {category:'Results',title:'V2 locked results available',text:'Signed benefit trailed entropy on both backbones on the registered new types.',stamp:cairoStamp(data.snapshot),target:'Statistical Analysis'} as const,
       {category:'Verification',title:'All 450 shards verified',text:'The scored release binds all six checkpoint caches and the completed steward run.',stamp:'Task 15 · complete',target:'Execution Evidence'} as const,
     ] : [{category:'Verification',title:'ResNet-20 seed 17 verified',text:'ResNet-20 seed 17 matched the frozen runtime and shard lock.',stamp:'Dec 7 · 13:32 Cairo',target:'Experiments'} as const]),
     {category:'Checkpoints',title:'Six checkpoints frozen',text:'Three seeds per backbone and all 12 fitted predictors are bound to the lock.',stamp:'Task 15 · Phase A',target:'Model Comparison'},
@@ -70,7 +72,7 @@ function Console({ data }: {data: Snapshot}) {
   const models = (Object.keys(MODEL) as (keyof typeof MODEL)[]).filter(m =>
     (version === 'V2' || m === 'resnet20') && (filter.model === 'all' || filter.model === m));
   const scope = (model: keyof typeof MODEL) => MODEL[model] + ' · ' + (filter.seed==='all'?'3 seeds':'seed '+filter.seed) + ' · ' + (filter.family==='all'?'all evaluated corruptions':filter.family);
-  const receiptTime = new Date(data.snapshot).toLocaleString('en-GB',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'}) + ' Cairo';
+  const receiptTime = cairoStamp(data.snapshot);
   const v2Coverage = coverage(data,filter);
   const all = version === 'V1' ? selectCells(data,'V1',filter,true) : [];
   const v1Items = all.filter(row => row.policy === 'identity').map(r => ({model:r.model, seed:r.seed, severity:r.severity,type:r.corruption,status:'verified' as const}));
@@ -241,7 +243,7 @@ function Console({ data }: {data: Snapshot}) {
         <Card title="What the ablations test"><ul className="method-list">
           <li>Signed utility versus help-only with the same fitted predictor.</li>
           <li>Full identity features versus an entropy-only signed predictor.</li>
-        </ul></Card></>)}
+        </ul></Card>{data.v2&&<V2Diagnostics result={data.v2} models={models}/>}</>)}
       {view==='Interactive Demo'&&<Demo key={filter.budget} initial={filter.budget}/>}
       {view==='Execution Evidence'&&<Runtime snapshot={data}/>}
       {view==='Reports & Reproducibility'&&<Reports snapshot={data}/>}

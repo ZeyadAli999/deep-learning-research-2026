@@ -66,6 +66,7 @@ def v1_data():
 
 
 RELEASE_FILES = {"execution.json", "primary.json", "condition-policies.csv"}
+DIAGNOSTIC_FILES = {"calibration-bins.csv", "calibration-events.csv", "oracle-headroom.csv"}
 NEW_TYPES = set().union(*FAMILIES.values()) - set(V1_TYPES) - {"gaussian_noise", "shot_noise"}
 FORWARDS = 16_200_000
 
@@ -201,12 +202,64 @@ def validated_v2(directory, phase):
                 gpuUpperBound=upper, segments=segment_summary, verifiedShards=sum(condition_counts.values()))
 
 
+def diagnostics(directory, approval, cells):
+    for name in DIAGNOSTIC_FILES:
+        expected = approval["release_files"][name]
+        require(sha(expected) and hashlib.sha256((directory / name).read_bytes()).hexdigest() == expected,
+                f"Reviewed diagnostic digest mismatch: {name}")
+    bins, events, oracle = (rows(directory, name) for name in
+                            ("calibration-bins", "calibration-events", "oracle-headroom"))
+    grid = {(m, s, c, v) for m in MODELS for s in SEEDS for types in FAMILIES.values()
+            for c in types for v in range(1, 6)}
+
+    def index(table, field, values, convert):
+        indexed = {(r["architecture"], int(r["seed"]), r["corruption"], int(r["severity"]),
+                    convert(r[field])): r for r in table}
+        require(len(indexed) == len(table) and indexed.keys() ==
+                {(*key, value) for key in grid for value in values}, f"Invalid diagnostic grid: {field}")
+        return indexed
+
+    bins = index(bins, "bin", range(10), int)
+    events = index(events, "event", ("help", "harm"), str)
+    oracle = index(oracle, "budget", range(1, 6), int)
+    result = {}
+    for model in MODELS:
+        keys = sorted(k for k in grid if k[0] == model and k[2] in NEW_TYPES)
+        census = len(keys) * 7200
+        grouped_bins = []
+        for i in range(10):
+            group = [bins[(*k, i)] for k in keys]
+            count = sum(int(r["count"]) for r in group)
+            grouped_bins.append(dict(bin=i, count=count,
+                prediction=sum(float(r["score_sum"]) for r in group) / count if count else None,
+                outcome=sum(float(r["outcome_sum"]) for r in group) / count if count else None))
+        require(sum(r["count"] for r in grouped_bins) == census, "Incorrect reliability census")
+        grouped_events = [
+            dict(event=event,
+                 prevalence=sum(int(events[(*k, event)]["count"]) for k in keys) / census,
+                 brier=sum(float(events[(*k, event)]["brier_sum"]) for k in keys) / census)
+            for event in ("help", "harm")]
+        budgets = []
+        for b in range(1, 6):
+            ceiling = sum(int(oracle[(*k, b)]["correct"]) for k in keys) * 100 / census
+            policy = "fixed" if b in (1, 5) else "benefit"
+            actual = statistics.mean(r["accuracy"] for r in cells if r["model"] == model
+                                      and r["corruption"] in NEW_TYPES and r["passes"] == b
+                                      and r["policy"] == policy)
+            require(0 <= ceiling <= 100 and ceiling + 1e-10 >= actual, "Invalid oracle ceiling")
+            budgets.append(dict(budget=b, oracle=ceiling, actual=actual, headroom=max(0, ceiling - actual)))
+        result[model] = dict(bins=grouped_bins, events=grouped_events, budgets=budgets)
+    return result
+
+
 def v2_data(directory, phase, manifest=None, trusted_sha=None):
     if directory is None:
         require(manifest is None and trusted_sha is None, "Release approval requires an aggregate directory")
         return None
     approval = approved_release(directory, phase, manifest, trusted_sha)
-    return validated_v2(directory, phase) | {"reviewedAt": approval["reviewed_at"], "manifestSha": trusted_sha}
+    result = validated_v2(directory, phase)
+    return result | {"reviewedAt": approval["reviewed_at"], "manifestSha": trusted_sha,
+                     "diagnostics": diagnostics(directory, approval, result["cells"])}
 
 
 def main():
@@ -217,14 +270,14 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "dashboard/public/research.json")
     args = parser.parse_args()
     phase = read_json(DOCS / "phase-a.json")
-    verified = read_json(DOCS / "resnet20-17-verified.json")
     lock = phase["lock_sha256"]
-    if verified["lock_sha256"] != lock or verified["seals_verified"] != 75:
-        raise ValueError("Recorded checkpoint receipt does not match the V2 lock")
     try:
         scored = v2_data(args.v2_aggregates, phase, args.reviewed_manifest, args.trusted_manifest_sha256)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.error(f"Snapshot rejected: {exc}")
+    verified = None if scored else read_json(DOCS / "resnet20-17-verified.json")
+    if verified and (verified["lock_sha256"] != lock or verified["seals_verified"] != 75):
+        raise ValueError("Recorded checkpoint receipt does not match the V2 lock")
     stages = [dict(model=model, seed=seed, status="verified" if scored or (model, seed) == ("resnet20", 17)
                    else "pending") for model in MODELS for seed in SEEDS]
     data = dict(schema=1, snapshot=scored["reviewedAt"] if scored else verified["verified_observed_at"], lock=lock, seeds=SEEDS, families=FAMILIES,
@@ -232,7 +285,7 @@ def main():
                 gpuUpperBound=scored["gpuUpperBound"] if scored else None,
                 v1ActualForwards=sum(int(r["actual_image_view_forwards"]) for r in rows(V1, "cache-computation")),
                 v2ActualForwards=scored["actualForwards"] if scored else verified["actual_forwards"],
-                runtime=dict(seconds=verified["seconds"], gpu=verified["runtime"]["profile"]["gpu"],
+                runtime=None if scored else dict(seconds=verified["seconds"], gpu=verified["runtime"]["profile"]["gpu"],
                              peakMiB=verified["peak_reserved_bytes"] / 2**20,
                              date=verified["verified_observed_at"],
                              queueSeconds=(datetime.fromisoformat(verified["running_observed_at"]) -
