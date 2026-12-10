@@ -1,0 +1,32 @@
+{
+  "cap_seconds": 660,
+  "combined_gpu_minutes": 67.2,
+  "combined_remaining_minutes": 22.8,
+  "last_log_offset_seconds": 584.966626987,
+  "meter_checked_at": "2026-12-10T02:30:22.061548+02:00",
+  "notebook": "zeyadsaid777/aie332-t15-locked-steward/2",
+  "notebook_cell_sha256": "d1a9cc0d6ce67424043289aa612c563506ca6d4d55ca8630cf814aac44caa7dd",
+  "notebook_log_sha256": "7d579a08875f24dffa6f5bdfae47490165085c25333bf6e6c7605ffad559bf17",
+  "observed_running_to_complete_seconds": 599.21,
+  "observed_status": {
+    "COMPLETE": "2026-12-10T02:29:09.8678734+02:00",
+    "RUNNING": "2026-12-10T02:19:10.6535602+02:00"
+  },
+  "offline": true,
+  "peer_gpu_minutes": 25.8,
+  "peer_quota_remaining_hours": 29.57,
+  "peer_reservation_minutes": 34,
+  "primary_gpu_minutes_after_score": 41.4,
+  "primary_gpu_minutes_before_score": 31.8,
+  "primary_quota_remaining_hours": 28.09,
+  "private": true,
+  "projected_bound_before_score_minutes": 77.4,
+  "qualified_accelerator": "NvidiaTeslaT4",
+  "reservation_bound_minutes": 76.0,
+  "rounding_allowance_minutes": 0.6,
+  "scorer_mount_count": 4,
+  "scorer_rounded_gpu_minutes": 9.6,
+  "status": "COMPLETE",
+  "steward_cuda_hidden": true,
+  "submitted_at": "2026-12-10T02:19:05.1609584+02:00"
+}
