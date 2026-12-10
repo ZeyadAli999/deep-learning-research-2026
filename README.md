@@ -1,28 +1,65 @@
-# Budget Transfer and Matched-Cost Allocation in Selective Test-Time Augmentation
+# From Uncertainty to Predicted Benefit
+## Budgeted Test-Time Augmentation under Corruption Shift
 
-AIE332 course research project. The three training runs and locked CIFAR-10-C evaluation are complete and scientifically accepted. The named IEEEtran release candidate is ready for course review. The final course deadline is **December 20, 2026**, with a **December 18** internal target.
+**AIE332 unified university release candidate** · Final deadline December 20, 2026 · Internal target December 18
 
-## Start here
+Which images should receive extra test-time views when inference has a fixed budget? An extra view can correct a prediction or introduce an error. We study the spending and allocation decisions separately, using frozen backbones and locked CIFAR-10-C evaluations.
 
-- [Named course PDF](paper/final-manuscript.pdf), [LaTeX source](paper/main.tex), and [course compliance and release checklist](paper/COURSE_COMPLIANCE.md)
-- [Release candidate manifest and tag plan](paper/RELEASE.md) and [paper rebuild guide](paper/README.md)
-- [Frozen protocol](docs/bootcamp/FINAL_PROTOCOL.md), [training evidence](docs/bootcamp/FULL_TRAINING.md), and [locked evaluation evidence](docs/bootcamp/LOCKED_EVALUATION.md)
-- [Course requirements](docs/course/requirements_summary.md), [mock-review response and presentation plan](paper/REVIEW_AND_PRESENTATION.md), and [publication bonus options](paper/PUBLICATION_OPTIONS.md)
+| Study | Finding |
+|---|---|
+| V1 · Can an entropy threshold transfer? | Calibration on source noise reduced mean absolute drift by **0.3844 passes/image** (adjusted 97.5% CI [0.2952, 0.4847]). The noise threshold averaged 2.220 passes/image and increased drift in two target conditions. |
+| V1 · Does uncertainty allocate a fixed quota well? | Entropy exceeded expected random by **0.6389 pp** at three logical passes/image (adjusted 97.5% CI [0.5503, 0.7292]). Uniform fixed-three led entropy descriptively. |
+| V2 · Does predicted net benefit improve allocation? | On 45 registered new-corruption conditions at the same three-pass cost, signed benefit trailed entropy by **0.154218 pp** on ResNet-20 (adjusted CI [−0.202572, −0.106377]) and **0.104835 pp** on MobileNetV2-0.5 ([−0.136934, −0.073456]). It avoided harmful flips and lost more helpful corrections. Favorable source-noise effects did not carry over. |
 
-## Reproduce the tables and figures
+The two studies use distinct test populations. V1 uses 2,400 screened IDs and eight conditions. V2 uses 7,200 previously unused screened IDs, 75 conditions, and three frozen seeds per backbone. V2's 450 verified shards account for 16.2 million actual cache forwards. Logical passes define the fair comparison within each backbone. [Claim-to-evidence matrix](paper/unified/CLAIM_TO_EVIDENCE.md) · [V2 scientific results](docs/v2/evidence/task15/results/RESULTS.md)
 
-From the repository root, an isolated reporting environment on Windows PowerShell needs Python 3.12 and uses the following commands. The last command generates both evaluation figures and their companion tables. The training command draws the checked-in epoch records. The manuscript table command also cross-checks the paired effects and writes `paper/results-tables.tex`.
+![Original decision and steward verification diagram](docs/release/decision-flow.png)
+
+![Original CIFAR backbone diagram](docs/release/backbones.png)
+
+## University submission
+
+- [Named IEEEtran paper](paper/unified/unified-manuscript.pdf) · [LaTeX source](paper/unified/main.tex)
+- [Supplement](paper/unified/unified-supplement.pdf) · [Supplement source](paper/unified/supplement.tex)
+- [Presentation](paper/unified-talk/presentation.pdf) · [Beamer source](paper/unified-talk/talk.tex) · [Speaker notes](paper/unified-talk/PRESENTER_NOTES.md) · [Defense bank](paper/unified-talk/DEFENSE_QUESTION_BANK.md)
+- [Submission checklist and rubric](docs/release/COURSE_RELEASE.md) · [Fresh-clone verification](docs/release/VERIFICATION.md) · [Separate publication strategy](docs/release/PUBLICATION.md)
+
+## Quick start
+
+Clone the candidate branch with access to the private course repository. A normal clone of the branch carries the exact evidence commits in its ancestry.
 
 ```powershell
-python -m venv .venv-report
-.\.venv-report\Scripts\python.exe -m pip install -r requirements-report.txt
-.\.venv-report\Scripts\python.exe scripts/build_paper_tables.py
-.\.venv-report\Scripts\python.exe scripts/report_training.py --aggregate-dir paper/results/task06 --output run-artifacts/release-reproduction
-.\.venv-report\Scripts\python.exe scripts/report_evaluation.py --scored paper/results/task07/analysis.json --output run-artifacts/release-reproduction
+git clone --branch codex/unified-course-release-candidate https://github.com/ZeyadAli999/deep-learning-research-2026.git
+cd deep-learning-research-2026
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-v2.txt -r requirements-report.txt --extra-index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-This entry point regenerates manuscript output from committed aggregate evidence. Recreating the underlying runs requires the controlled data and checkpoints, frozen runtime and provenance manifests, and corresponding authorization. The repository remains private. The [study protocol](docs/bootcamp/FINAL_PROTOCOL.md) and run evidence document those boundaries.
+Use Python 3.12 for these checks. Run the following from the repository root to launch ShiftLab with Node 22.13 or newer and Python on PATH. Its build verifies the independently approved manifest and all 15 reviewed Git blobs.
 
-## Optional software checks
+```powershell
+cd dashboard
+npm ci
+npm run build
+npm run preview -- --port 43215 --strictPort
+```
 
-Use the existing research environment specified in [requirements.txt](requirements.txt) and run `python -m pytest -q` for synthetic CPU checks. These tests use generated fixtures. See the [synthetic validation record](docs/bootcamp/SYNTHETIC_VALIDATION.md) and [compute plan](docs/bootcamp/COMPUTE_PLAN.md) for the historical test and Kaggle setup.
+[ShiftLab](http://127.0.0.1:43215/) · [Desktop](dashboard/screenshots/task19-official-desktop.jpg) · [Mobile results](dashboard/screenshots/task19-official-mobile-results.jpg) · [Dashboard verification](dashboard/INTEGRATION.md)
+
+## Repository and reproduction
+
+| Path | Contents |
+|---|---|
+| `src/aie332/`, `configs/`, `tests/` | Research implementation, locked settings, synthetic CPU regressions |
+| `docs/bootcamp/`, `paper/results/task06/`, `paper/results/task07/` | V1 protocol and historical training/evaluation evidence |
+| `docs/v2/` | V2 protocol, registered statistics, training evidence and steward aggregate release |
+| `paper/unified/`, `paper/unified-talk/` | Primary submission sources, rendered documents and figure assets |
+| `dashboard/` | ShiftLab source, build, validation and screenshots |
+| `paper/final-manuscript.pdf`, `paper/RELEASE.md` | Archival V1 course release and audit history |
+
+The [verification guide](docs/release/VERIFICATION.md) gives the aggregate and PDF build commands. Repository access permits aggregate reproduction and synthetic testing. Rerunning locked target inference or the private per-chunk bootstrap requires authorized data, labels, predictions, frozen checkpoints and the qualified steward environment. Those artifacts stay in controlled storage.
+
+The two studies use synthetic corruptions, screened CIFAR IDs, a single upgrade action and three observed seeds per backbone. The paired intervals condition on those models and conditions. The evaluation measures logical passes and offline cache work. Generalization to other datasets and online latency require separate evidence.
+
+**Authors and AI use.** The manuscript retains the previously confirmed author order and contribution wording for Zeyad Said, Rewan Mosaad and Khaled Mohamed. The team must confirm final unified attribution and individual evidence. ChatGPT assisted with scientific review and Codex assisted with implementation, orchestration, checks, figures and drafting. The human authors verify the claims, citations, artifacts and final disclosures.
