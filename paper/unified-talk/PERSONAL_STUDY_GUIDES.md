@@ -19,7 +19,7 @@ Study both architectures, selection on clean validation, model and predictor spl
 
 1. **Why use both backbones?** ResNet-20 preserves continuity with V1. The CIFAR-adapted MobileNetV2-0.5 tests the same allocation question in a distinct convolutional family.
 2. **Which checkpoints are reused and how are they selected?** V2 reuses the three frozen V1 ResNet checkpoints and adds independently trained MobileNet checkpoints. The registered choice is the earliest epoch with best clean-validation accuracy.
-3. **How are the populations isolated?** Hold out 5,000 training IDs from 45,000 training images. Predictor fit and validation use disjoint held-out IDs, with copies kept together. V2 target IDs exclude all V1 exposed IDs and registered duplicates.
+3. **How are the populations isolated?** The original 50,000 CIFAR-10 training images were split into 45,000 training IDs and 5,000 held-out IDs. Predictor fit and validation use disjoint held-out IDs, with copies kept together. V2 target IDs exclude all V1 exposed IDs and registered duplicates.
 4. **How do the TTA policies use views?** A selective upgrade gives four extra views to a subset. Fixed-three gives the first three views to everyone at the same logical cost. Test inference keeps BatchNorm frozen.
 5. **What does ‘new’ mean?** The registered 45 conditions combine nine new types with five severities. Source-noise, familiar types and new types have separate reporting scopes.
 6. **What can generalize?** Explain what two backbones and three seeds support within CIFAR-10-C. Broader datasets, deployment workloads and alternate augmentation bundles need separate evidence.
