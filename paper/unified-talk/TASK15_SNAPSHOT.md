@@ -1,0 +1,7 @@
+# Reviewed Task 15 execution and results
+
+Task 15 scientific results were accepted for integration at `2c05159d33b3ab3e145774f029dff78375c5b394`. Six frozen checkpoints produced 450 verified condition shards and 16.2 million actual shared-cache image-view forwards. The combined Task 15 meter recorded 67.2 GPU minutes, including 9.6 minutes attributed to scoring. A three-pass policy uses exactly 360 logical passes per 120-image chunk.
+
+The original seal verifier reached `CANCEL_ACKNOWLEDGED`. The responsible human steward approved a one-time acceptance of its authenticated, independently audited receipt before staging labels. The genuine original scoring job reached `COMPLETE`. The accompanying audit verified 594,000 scored policy-chunk cells, 9,900 policy-condition rows, both architecture-specific effects and all registered secondary results. [Recovery and execution record](https://github.com/ZeyadAli999/deep-learning-research-2026/blob/2c05159d33b3ab3e145774f029dff78375c5b394/docs/v2/TASK15_STEWARD_RECOVERY.md)
+
+At exactly three passes per image on 45 new corruption conditions, signed benefit minus entropy was −0.154218 pp for ResNet-20 and −0.104835 pp for MobileNetV2-0.5. Both adjusted intervals exclude zero on the adverse side. The live talk and notes explain the flip trade-off and separate the descriptive source-noise gain from the registered new-type result. [Reviewed numeric release](https://github.com/ZeyadAli999/deep-learning-research-2026/tree/2c05159d33b3ab3e145774f029dff78375c5b394/docs/v2/evidence/task15/results)

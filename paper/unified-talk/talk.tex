@@ -1,0 +1,400 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{booktabs,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\input{evidence.tex}
+\definecolor{ink}{HTML}{142724}
+\definecolor{muted}{HTML}{4C6059}
+\definecolor{teal}{HTML}{116A60}
+\definecolor{violet}{HTML}{60429B}
+\definecolor{rust}{HTML}{9C451F}
+\definecolor{mist}{HTML}{E5F1ED}
+\definecolor{lilac}{HTML}{EEE9F7}
+\definecolor{paperwhite}{HTML}{F8FBFA}
+\definecolor{ruleline}{HTML}{C5D8D2}
+\setbeamercolor{normal text}{fg=ink,bg=paperwhite}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=teal}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{\vspace{3mm}\insertframetitle\par\vskip1.5mm}
+\setbeamertemplate{footline}{\hspace*{8mm}\color{muted}\scriptsize AIE332 Research\hfill\insertframenumber\hspace*{8mm}\vspace{2.5mm}}
+\hypersetup{pdftitle={From Uncertainty to Predicted Benefit},pdfauthor={Zeyad Said, Rewan Mosaad, Khaled Mohamed}}
+\newcommand{\capline}[1]{\textcolor{muted}{#1}\par\medskip}
+\newcommand{\src}[1]{\par\vfill\textcolor{muted}{\scriptsize #1}}
+\newcommand{\eyebrow}[1]{\textcolor{teal}{\small\bfseries #1}\par\medskip}
+\newcommand{\strip}[1]{\par\medskip\noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small #1}}\par}
+\newcommand{\stage}[2]{\textbf{#1}\par\smallskip #2}
+\tikzset{nodebox/.style={draw=ruleline,fill=mist,minimum height=11mm,align=center,inner sep=3.4pt,font=\small},
+flow/.style={-{Stealth[length=2mm]},thick,draw=muted}}
+\newcommand{\sail}[3]{%
+  \begin{scope}[shift={(#1,0)}]
+  \clip (0,0) rectangle (1.37,1.22);
+  \fill[mist] (0,0) rectangle (1.37,1.22);
+  \begin{scope}[xshift=#2mm,yshift=#3mm]
+  \fill[teal!60] (0,.15) rectangle (1.37,.27);
+  \fill[teal] (.20,.32)--(1.15,.32)--(.99,.51)--(.36,.51)--cycle;
+  \fill[violet] (.59,.51)--(.59,1.10)--(1.00,.55)--cycle;
+  \fill[rust] (.53,.54)--(.53,.94)--(.26,.54)--cycle;
+  \end{scope}
+  \end{scope}
+  \draw[ruleline] (#1,0) rectangle ++(1.37,1.22);}
+\begin{document}
+
+\begin{frame}[plain]
+\vspace{9mm}
+\eyebrow{AIE332 DEEP LEARNING RESEARCH}
+{\LARGE\bfseries From Uncertainty to\\ Predicted Benefit\par}
+\vspace{3mm}
+{\Large\textcolor{teal}{Budgeted Test-Time Augmentation\\ under Corruption Shift}\par}
+\vspace{6mm}
+{\normalsize Zeyad Said \quad Rewan Mosaad \quad Khaled Mohamed\par}
+\vspace{2mm}
+{\small\textcolor{muted}{Artificial Intelligence Science Program\\Alamein International University, Egypt}}
+\end{frame}
+
+\begin{frame}[t]{Extra views can help or harm}
+\capline{A fixed budget forces us to choose who gets more views.}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\sail{0}{0}{0}
+\begin{scope}[shift={(2.4,0)}]
+\clip (0,0) rectangle (1.37,1.22);
+\begin{scope}[xshift=13.7mm,xscale=-1]\sail{0}{0}{0}\end{scope}
+\end{scope}
+\draw[ruleline] (2.4,0) rectangle ++(1.37,1.22);
+\sail{4.8}{-1.7}{0}
+\sail{7.2}{1.7}{0}
+\sail{9.6}{0}{1.7}
+\foreach \x/\lab in {.685/Identity,3.085/Flip,5.485/Shift left,7.885/Shift right,10.285/Shift up}
+  \node[below,font=\small] at (\x,-.03) {\lab};
+\end{tikzpicture}
+\end{center}
+\medskip
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\stage{\textcolor{teal}{Helpful flip}}{Wrong on identity. Correct after averaging the five view probabilities.}
+\column{.47\textwidth}
+\stage{\textcolor{rust}{Harmful flip}}{Correct on identity. Wrong after averaging the five view probabilities.}
+\end{columns}
+\src{Synthetic illustration. The registered shifts are two pixels with reflection padding. Shanmugam et al., ICCV 2021.}
+\end{frame}
+
+\begin{frame}[t]{Two policies, exactly 360 passes}
+\capline{Three passes per image on a 120-image chunk. Each tile below represents 10 images.}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\node[anchor=east] at (2,1.98) {Entropy};
+\node[anchor=east] at (2,1.15) {Signed benefit};
+\foreach \i in {0,...,11} {
+  \pgfmathsetmacro{\x}{2.22+.63*\i}
+  \draw[fill=mist,draw=ruleline] (\x,1.71) rectangle ++(.5,.54);
+  \draw[fill=mist,draw=ruleline] (\x,.88) rectangle ++(.5,.54);}
+\foreach \i in {0,1,2,4,7,9} {
+  \pgfmathsetmacro{\x}{2.22+.63*\i}
+  \fill[teal] (\x,1.71) rectangle ++(.5,.54);}
+\foreach \i in {1,3,4,6,9,10} {
+  \pgfmathsetmacro{\x}{2.22+.63*\i}
+  \fill[violet] (\x,.88) rectangle ++(.5,.54);}
+\node[anchor=west,text=muted] at (2.22,.45) {Light: identity only \qquad Dark: identity + four extra views};
+\end{tikzpicture}
+\end{center}
+\[
+  K=\frac{120(b-1)}{4}=60,\qquad 120+4K=360
+\]
+\strip{Fixed-three also spends 360 passes. It gives every image identity plus the next two views.}
+\src{Illustrative allocations. Registered quota math, V2 Experiment Matrix.}
+\end{frame}
+
+\begin{frame}[t]{V1 tests spending and recipient selection}
+\capline{Three ResNet-20 seeds, 2,400 screened IDs and eight blur or digital conditions.}
+\vspace{4mm}
+\begin{columns}[T,onlytextwidth]
+\column{.46\textwidth}
+\eyebrow{H1 \quad Threshold transfer}
+Can a noise-calibrated entropy cutoff land closer to three passes under corruption?
+\medskip\par\small Held-out Gaussian and shot noise for calibration. Compare clean and noise cutoffs on the same eight conditions.
+\column{.46\textwidth}
+\eyebrow{H2 \quad Exact-cost allocation}
+Does entropy assign 60 upgrades better than uniform random?
+\medskip\par\small Same images, same views and same realized cost. Use complementary masks to obtain expected random accuracy.
+\end{columns}
+\src{Accepted V1 protocol and Task 07. The eight conditions cover four types at severities 2 and 4.}
+\end{frame}
+
+\begin{frame}[t]{Noise calibration reduced drift and underspent}
+\capline{Realized logical passes per image, averaged over V1 seeds and conditions.}
+\begin{center}
+\begin{tikzpicture}[x=2cm,y=.73cm,font=\small]
+\draw[ruleline,thick] (1,0)--(5,0);
+\foreach \x in {1,2,3,4,5} {\draw[ruleline] (\x,.1)--(\x,-.1) node[below,text=muted] {\x};}
+\draw[muted,dashed] (3,.1)--(3,2.25) node[above] {Target 3};
+\draw[ruleline] (1,.73)--(5,.73);
+\draw[ruleline] (1,1.46)--(5,1.46);
+\fill[teal] (\CleanCost,1.46) circle (2.7pt) node[above,text=ink] {Clean \CleanCost};
+\fill[violet] (\NoiseCost,.73) circle (2.7pt) node[above,text=ink] {Noise \NoiseCost};
+\end{tikzpicture}
+\end{center}
+\textbf{Absolute drift reduction} \quad \DriftMean{} passes/image\\
+\small Adjusted 97.5\% CI [\DriftAdjLo, \DriftAdjHi]
+\strip{Absolute drift worsened on defocus blur 2 (\DefocusClean{} to \DefocusNoise) and pixelation 2 (\PixelClean{} to \PixelNoise).}
+\src{Accepted V1 Task 07, policy macro, paired effects and condition summary.}
+\end{frame}
+
+\begin{frame}[t]{Entropy beat random. Fixed-three led descriptively}
+\capline{V1 corrupted-test top-1 accuracy. Each policy spends three logical passes per image.}
+\begin{center}
+\begin{tikzpicture}[x=4.7cm,y=.67cm,font=\small]
+\draw[ruleline,thick] (0,0)--(1.5,0);
+\foreach \x/\v in {0/71.0,.5/71.5,1/72.0,1.5/72.5} {\draw[ruleline] (\x,.08)--(\x,-.08) node[below,text=muted] {\v};}
+\foreach \p/\y/\lab/\col in {\FixedAcc/2.40/Fixed-three/violet,\RankAcc/1.62/Entropy/teal,\RandomAcc/.84/Expected random/muted}{
+  \draw[ruleline] (0,\y)--(1.5,\y);
+  \node[anchor=east] at (-.08,\y) {\lab};
+  \fill[\col] ({\p-71},\y) circle (2.7pt) node[right=3pt,text=ink] {\p\%};}
+\end{tikzpicture}
+\end{center}
+\textbf{Entropy minus random} \quad +\RankMean{} pp \quad \small adjusted 97.5\% CI [\RankAdjLo, \RankAdjHi]
+\strip{Entropy helps \RankHelp\% and harms \RankHarm\%. Random helps \RandomHelp\% and harms \RandomHarm\%.}
+\src{Accepted V1 Task 07. Fixed-three differs in view bundle and recipient pattern.}
+\end{frame}
+
+\begin{frame}[t]{V2 ranks expected corrections minus harm}
+\capline{Uncertainty can identify difficult images even when four extra views will not fix them.}
+\vspace{2mm}
+\begin{center}
+{\Large \(\widehat s(x)=\widehat P(\mathrm{help}\mid z)-\widehat P(\mathrm{harm}\mid z)\)}
+\end{center}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\stage{Development target}{\(\,+1\) corrects an error\\ \(\phantom{+}0\) same correctness\\ \(\,-1\) introduces an error}
+\column{.47\textwidth}
+\stage{Decision features}{Entropy, top probability, top-two margin and predicted class, all from identity.}
+\end{columns}
+\strip{ARoute already formalized signed correctness gain. Our test uses one fixed augmentation action and a constant upgrade cost.}
+\src{Zhang et al., ARoute, arXiv:2611.13209v1, Sections 2.1 and 3.2--3.4.}
+\end{frame}
+
+\begin{frame}[t]{Fit on development data, decide after identity}
+\capline{One regularized multinomial predictor per checkpoint and feature set.}
+\vspace{4mm}
+\begin{center}
+\begin{tikzpicture}
+\node[nodebox,text width=25mm] (id) {Identity\\probabilities};
+\node[nodebox,text width=26mm,right=6mm of id] (feat) {Standardized\\identity features};
+\node[nodebox,text width=25mm,right=6mm of feat] (fit) {Three outcome\\probabilities};
+\node[nodebox,fill=lilac,text width=23mm,right=6mm of fit] (rank) {Rank\\net benefit};
+\draw[flow] (id)--(feat);\draw[flow] (feat)--(fit);\draw[flow] (fit)--(rank);
+\end{tikzpicture}
+\end{center}
+\vspace{4mm}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\stage{Fit and select}{3,500 fit IDs and 1,500 validation IDs. Each clean/noisy pair stays together.}
+\column{.47\textwidth}
+\stage{Probe the score}{Compare signed ranking with help-only and an entropy-only fitted predictor.}
+\end{columns}
+\src{V2 Predictor and Task 14. Scaling uses fitting rows only, with no validation refit.}
+\end{frame}
+
+\begin{frame}[t]{Two backbones, distinct test populations}
+\capline{Each policy comparison stays within a frozen backbone and test population.}
+\vspace{3mm}
+\begin{center}
+\renewcommand{\arraystretch}{1.19}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{V1} & \textbf{V2}\\
+\midrule
+Backbones & ResNet-20 & ResNet-20 + MobileNetV2-0.5\\
+Seeds each & 17, 41, 83 & 17, 41, 83\\
+Official test IDs & 2,400 & 7,200 previously unused\\
+Corruption conditions & 8 & 75, of which 45 are primary\\
+Rank test cost & 3 passes/image & 3 passes/image\\
+\bottomrule
+\end{tabular}
+\end{center}
+\strip{V2 reuses the V1 ResNet-20 checkpoints and evaluates different test IDs.}
+\src{V2 Protocol and Phase A ID audit. The primary stratum uses nine new types at five severities.}
+\end{frame}
+
+\begin{frame}[t]{Seal the predictions before joining labels}
+\capline{A label-free replay checks the matrix. Only the steward can join official labels.}
+\vspace{5mm}
+\begin{center}
+\begin{tikzpicture}
+\node[nodebox,text width=35mm] (cache) {Six checkpoints\\450 condition shards};
+\node[nodebox,text width=35mm,right=8mm of cache] (replay) {Independent replay\\Verify seals and budgets};
+\node[nodebox,fill=lilac,text width=30mm,right=8mm of replay] (join) {Steward\\Join labels and score};
+\draw[flow] (cache)--(replay);\draw[flow] (replay)--(join);
+\end{tikzpicture}
+\end{center}
+\vspace{5mm}
+\textbf{16.2 million} actual shared-cache image-view forwards.\\
+\medskip
+\textbf{360 logical passes} per chunk for a three-pass policy.\\
+\smallskip
+\small Task 15 used 67.2 GPU account-meter minutes across the two accounts.
+\src{Task 15 authenticated execution and independent score audit.}
+\end{frame}
+
+\begin{frame}[t]{Signed benefit lost accuracy on both backbones}
+\capline{Signed benefit minus entropy, 45 new-type conditions, exactly three passes/image.}
+\begin{center}
+\begin{tikzpicture}[x=26cm,y=8mm]
+\draw[ruleline] (-.24,.55)--(.025,.55);
+\draw[muted,densely dotted,thick] (0,.55)--(0,3.2);
+\foreach \at/\lab in {-.20/{-0.20},-.15/{-0.15},-.10/{-0.10},-.05/{-0.05},0/{0}} {
+  \draw[muted] (\at,.55)--(\at,.40);
+  \node[below,font=\small] at (\at,.40) {\lab};
+}
+\node[left,font=\small,align=right] at (-.24,2.6) {ResNet-20};
+\node[left,font=\small,align=right] at (-.24,1.4) {MobileNetV2-0.5};
+\draw[violet!70,line width=2.8pt] (\VTwoResAdjLo,2.6)--(\VTwoResAdjHi,2.6);
+\draw[violet!70,line width=2.8pt] (\VTwoMobAdjLo,1.4)--(\VTwoMobAdjHi,1.4);
+\foreach \val in {\VTwoResSeedA,\VTwoResSeedB,\VTwoResSeedC}
+  \draw[violet,fill=paperwhite,thick] (\val,2.6) circle[radius=1.3pt];
+\foreach \val in {\VTwoMobSeedA,\VTwoMobSeedB,\VTwoMobSeedC}
+  \draw[violet,fill=paperwhite,thick] (\val,1.4) circle[radius=1.3pt];
+\fill[rust] (\VTwoResMean,2.6) circle[radius=2.3pt];
+\fill[rust] (\VTwoMobMean,1.4) circle[radius=2.3pt];
+\node[right,font=\small] at (.029,2.6) {$-0.1542$ pp};
+\node[right,font=\small] at (.029,1.4) {$-0.1048$ pp};
+\node[below,font=\small] at (-.101,-.20) {Accuracy difference (percentage points)};
+\end{tikzpicture}
+\end{center}
+\small Open circles mark seeds. Filled dots mark means. Bars show Bonferroni-adjusted 97.5\% intervals.
+\src{Reviewed Task 15 primary effects. The intervals condition on the fitted models and registered conditions.}
+\end{frame}
+
+\begin{frame}[t]{Fewer harmful flips came with more lost corrections}
+\capline{Changes below are signed benefit minus entropy at three passes/image.}
+\begin{columns}[T,onlytextwidth]
+\column{.51\textwidth}
+\eyebrow{Flips on the 45 new conditions}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & ResNet & MobileNet\\
+\midrule
+Helpful & $-0.8702$ & $-0.5499$\\
+Harmful & $-0.7159$ & $-0.4451$\\
+\bottomrule
+\end{tabular}
+\medskip\par
+Helpful losses outweigh harm reductions. Fixed-three also leads signed benefit on the new types.
+\column{.45\textwidth}
+\eyebrow{Accuracy by corruption scope}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & ResNet & MobileNet\\
+\midrule
+Source noise & $+0.6352$ & $+0.3468$\\
+New types & $-0.1542$ & $-0.1048$\\
+\bottomrule
+\end{tabular}
+\medskip\par
+Source-noise gains did not carry over. The same-action oracle still has 1.95 and 1.79 pp of headroom.
+\end{columns}
+\src{Reviewed Task 15 condition-policy and oracle aggregates. All differences are percentage points.}
+\end{frame}
+
+\appendix
+\begin{frame}[t]{Backup A. Five exact budgets}
+\capline{Identity costs 120 passes. Every upgraded image adds four.}
+\begin{center}
+\renewcommand{\arraystretch}{1.27}
+\begin{tabular}{rrr}
+\toprule
+Passes/image & Upgraded images & Logical passes/chunk\\
+\midrule
+1 & 0 & 120\\2 & 30 & 240\\3 & 60 & 360\\4 & 90 & 480\\5 & 120 & 600\\
+\bottomrule
+\end{tabular}
+\end{center}
+\strip{At budget three, the two rankings can choose different 60-image subsets.}
+\src{Registered V2 Experiment Matrix. No target examples are shown.}
+\end{frame}
+
+\begin{frame}[t]{Backup B. How to read the V1 intervals}
+\capline{Paired bootstrap intervals condition on the fitted seeds and the tested corruptions.}
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{H1 drift (passes/image)} & \textbf{H2 accuracy (pp)}\\
+\midrule
+Mean & \DriftMean & \RankMean\\
+Seed sample SD & \DriftSD & \RankSD\\
+95\% CI & [\DriftLo, \DriftHi] & [\RankLo, \RankHi]\\
+Adjusted 97.5\% CI & [\DriftAdjLo, \DriftAdjHi] & [\RankAdjLo, \RankAdjHi]\\
+\bottomrule
+\end{tabular}
+\end{center}
+\src{Task 07 paired effects. Bonferroni covers the two contrasts.}
+\end{frame}
+
+\begin{frame}[t]{Backup C. Verify the allocation and the statistics}
+\begin{columns}[T,onlytextwidth]
+\column{.46\textwidth}
+\eyebrow{Expected random}
+Four circular V2 masks. At budget \(b\), each image is selected \(b-1\) times.
+\medskip\par
+Their mean equals the uniform expectation for additive correctness and flip counts.
+\column{.47\textwidth}
+\eyebrow{Paired inference}
+10,000 draws of shared chunk positions. All seeds, conditions and policies use the same positions within one draw.
+\medskip\par
+V1 resamples 20 positions. V2 resamples 60 and reports the backbones separately.
+\end{columns}
+\src{V2 Experiment Matrix and Statistical Analysis Plan.}
+\end{frame}
+
+\begin{frame}[t]{Backup D. ARoute is the closest signed-gain precedent}
+\begin{columns}[T,onlytextwidth]
+\column{.46\textwidth}
+\eyebrow{ARoute}
+Routes between language models from query features.
+\medskip\par
+Defines signed gain. Its implemented score uses only-strong-correct probability divided by predicted incremental cost.
+\column{.47\textwidth}
+\eyebrow{This study}
+Uses one vision backbone and a four-view upgrade after identity.
+\medskip\par
+Fits help and harm explicitly. Tests their difference against help-only under an exact uniform-cost quota.
+\end{columns}
+\src{Zhang et al., arXiv:2611.13209v1. Kim et al., NeurIPS 2020, instead learns which transformations to apply.}
+\end{frame}
+
+\begin{frame}[t]{Backup E. Boundaries and reproducibility}
+\begin{itemize}
+\item Splits, IDs, views, seeds, checkpoints and runtime digests are pinned. The steward verifies the seals before label access.
+\item V1 aggregates cached FP32 probabilities in FP32. V2 retains FP32 probabilities and computes feature and prefix replay arithmetic in FP64.
+\item GPU account charge, worker wall time, queue delay and logical pass counts are distinct measurements.
+\item Humans verify the claims, code and disclosures. The written project documents ChatGPT and Codex assistance.
+\end{itemize}
+\src{Task 07, V2 Predictor, Task 15, and unified manuscript reproducibility checklist.}
+\end{frame}
+
+\begin{frame}[t]{Backup F. Registered V2 effects by seed}
+\capline{Signed benefit minus entropy rank in percentage points.}
+\small
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & ResNet-20 & MobileNetV2-0.5\\
+\midrule
+Seed 17 & $\VTwoResSeedA$ & $\VTwoMobSeedA$\\
+Seed 41 & $\VTwoResSeedB$ & $+\VTwoMobSeedB$\\
+Seed 83 & $\VTwoResSeedC$ & $\VTwoMobSeedC$\\
+Mean $\pm$ sample SD & $\VTwoResMean\pm\VTwoResSd$ & $\VTwoMobMean\pm\VTwoMobSd$\\
+95\% paired interval & $[\VTwoResOrdLo,\VTwoResOrdHi]$ & $[\VTwoMobOrdLo,\VTwoMobOrdHi]$\\
+Adjusted 97.5\% interval & $[\VTwoResAdjLo,\VTwoResAdjHi]$ & $[\VTwoMobAdjLo,\VTwoMobAdjHi]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\medskip
+Both adjusted intervals are adverse. The 0.20 pp scale informs practical interpretation. The adjusted intervals determine the hypothesis decisions.
+\src{Reviewed Task 15 primary effects, 45 new conditions, exactly three logical passes/image.}
+\end{frame}
+\end{document}
