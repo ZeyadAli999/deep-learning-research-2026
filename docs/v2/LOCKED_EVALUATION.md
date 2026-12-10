@@ -2,7 +2,7 @@
 
 **State as of December 7, 2026, 13:33 Cairo time:** Phase A passed and the evaluation lock is frozen. ResNet-20 seed 17 has completed with 75 structurally verified official shards. The sequential runner queued seed 41. The full-matrix replay and official scoring are pending. [Frozen lock and Phase A evidence](evidence/task15/phase-a.json) · [Queue investigation and synthetic laptop qualification](TASK15_EXECUTION_RECOVERY.md)
 
-**December 10 update:** All 450 inference shards passed the retained seal and budget checks. The independent verifier wrote a receipt and reached a terminal timeout. The receipt's separate integrity audit, GPU reconciliation and recovery decision are in [Task 15R steward recovery](TASK15_STEWARD_RECOVERY.md). Official label staging and scoring remain pending scientific review of the recovery route.
+**December 10 update.** The responsible human steward approved the one-time recovery of the authenticated verifier receipt. The original scorer completed after canonical label alignment. The independent result audit verified all 450 conditions, 594,000 policy-chunk cells, both registered effects and all registered secondary summaries. Signed-benefit ranking reduced accuracy relative to entropy ranking on both backbones at budget three on the 45 new-corruption conditions. The release is ready for scientific review. [Scored results and figures](evidence/task15/results/RESULTS.md) · [Task 15R recovery and approval record](TASK15_STEWARD_RECOVERY.md)
 
 ## Verified inputs
 

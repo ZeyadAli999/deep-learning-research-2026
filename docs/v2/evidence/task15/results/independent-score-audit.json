@@ -1,0 +1,92 @@
+{
+  "audit_method": "Independent CPU correctness counts from authenticated sealed predictions and canonical steward IDs; no model forwards",
+  "bootstrap_draws": 10000,
+  "finished_at": "2026-12-10T02:31:39.513893+02:00",
+  "joint_positive": false,
+  "lock_sha256": "2244d1e37be130e5345f1c38ad9660f263aa3537fae79aa9864f085784d11d62",
+  "logical_passes_all_conditions_by_policy": {
+    "1_fixed": 3240000,
+    "2_benefit": 6480000,
+    "2_confidence": 6480000,
+    "2_entropy": 6480000,
+    "2_fixed": 6480000,
+    "2_margin": 6480000,
+    "2_random": 6480000,
+    "3_benefit": 9720000,
+    "3_confidence": 9720000,
+    "3_entropy": 9720000,
+    "3_entropy_only": 9720000,
+    "3_fixed": 9720000,
+    "3_help_only": 9720000,
+    "3_margin": 9720000,
+    "3_random": 9720000,
+    "4_benefit": 12960000,
+    "4_confidence": 12960000,
+    "4_entropy": 12960000,
+    "4_fixed": 12960000,
+    "4_margin": 12960000,
+    "4_random": 12960000,
+    "5_fixed": 16200000
+  },
+  "matrix_sha256": "e9cd7a3c803adcba5479020fee784558bac3815f57adc0c067496708907adffe",
+  "max_absolute_budget_deviation": 0,
+  "model_image_view_forwards": 16200000,
+  "primary": {
+    "mobilenetv2-05": {
+      "adjusted_ci97_5": [
+        -0.13693415637860082,
+        -0.07345550411522626
+      ],
+      "ci95": [
+        -0.13271604938271606,
+        -0.07726337448559671
+      ],
+      "mean_pp": -0.10483539094650206,
+      "positive": false,
+      "sample_sd_pp": 0.11559098679489349,
+      "seed_pp": [
+        -0.0978395061728395,
+        0.0070987654320987656,
+        -0.22376543209876543
+      ]
+    },
+    "resnet20": {
+      "adjusted_ci97_5": [
+        -0.20257201646090536,
+        -0.10637731481481473
+      ],
+      "ci95": [
+        -0.1962988683127572,
+        -0.11285751028806588
+      ],
+      "mean_pp": -0.15421810699588478,
+      "positive": false,
+      "sample_sd_pp": 0.01948441251219769,
+      "seed_pp": [
+        -0.13919753086419753,
+        -0.17623456790123457,
+        -0.14722222222222223
+      ]
+    }
+  },
+  "score_output_sha256": {
+    "chunk-counts.jsonl": "3c9d08523fabeb7174e88a14bdf2592ff15af7f924069c86a1664f77ae6bb38e",
+    "descriptive-summary.json": "95a4e738a22c6f83c9ed4e134868ba325b2aa1e38da0a8ea8790f1c4d4d4266d",
+    "inference-summary.json": "578b3d38717f8115d4c695da11623b0988bd1d90f624941d5ae3aaaa67f49c07"
+  },
+  "score_receipt_sha256": "8ff1de2eb7a7264410ae52437cb055de833fac5abc6b608f298c77f5fbea7b79",
+  "scorer_status": "COMPLETE",
+  "scorer_version": "zeyadsaid777/aie332-t15-locked-steward/2",
+  "verified_calibration_bin_rows": 4500,
+  "verified_chunks": 27000,
+  "verified_condition_contrast_rows": 7650,
+  "verified_conditions": 450,
+  "verified_event_rows": 900,
+  "verified_ids_count": 7200,
+  "verified_oracle_rows": 2250,
+  "verified_policy_chunk_cells": 594000,
+  "verified_policy_rows": 9900,
+  "verified_receipt_sha256": "c26423a0633c8dbd7a43b653f56ed26baac8b667ac17a5dc5eb893c66e36e638",
+  "verified_secondary_summaries": 880,
+  "wall_seconds": 25.36
+}

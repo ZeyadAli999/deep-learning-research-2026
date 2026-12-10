@@ -174,7 +174,8 @@ def figures(output, primary, secondary, gains, reliability, oracle):
         result = primary['effects'][arch]
         ax.hlines(i, *result['adjusted_ci97_5'], color='#577581', lw=2, label='Adjusted 97.5% CI' if i == 0 else None)
         ax.hlines(i, *result['ci95'], color='#17506b', lw=4, label='95% CI' if i == 0 else None)
-        ax.scatter(result['seed_pp'], [i] * 3, color='#17506b', s=13, label='Individual seeds' if i == 0 else None)
+        ax.scatter(result['seed_pp'], [i] * 3, facecolors='white', edgecolors='#17506b',
+                   linewidths=.8, s=20, zorder=3, label='Individual seeds' if i == 0 else None)
         ax.scatter(result['mean_pp'], i, marker='D', color='#b14f21', s=23, zorder=4, label='Seed mean' if i == 0 else None)
     ax.axvline(0, color='0.30', ls=':', lw=0.8)
     ax.set(yticks=range(2), yticklabels=ARCH_NAMES, xlabel='Signed benefit minus entropy rank (percentage points)', ylim=(1.5, -.5))
