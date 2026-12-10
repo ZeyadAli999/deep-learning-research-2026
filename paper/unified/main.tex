@@ -1,0 +1,237 @@
+\ifdefined\XeTeXversion
+  \DeclareFontFamily{TU}{ptm}{}
+  \DeclareFontShape{TU}{ptm}{m}{n}{<->ssub*lmr/m/n}{}
+  \DeclareFontShape{TU}{ptm}{m}{it}{<->ssub*lmr/m/n}{}
+  \DeclareFontShape{TU}{ptm}{bx}{n}{<->ssub*lmr/m/n}{}
+  \DeclareFontShape{TU}{ptm}{bx}{it}{<->ssub*lmr/m/n}{}
+\fi
+\documentclass[conference]{IEEEtran}
+\ifdefined\XeTeXversion
+  \RequirePackage[no-math]{fontspec}
+  \IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}[NFSSFamily=ptm]}
+    {\setmainfont{Times New Roman}[NFSSFamily=ptm]}
+\fi
+\usepackage{amsmath,booktabs,cite,graphicx,url,xcolor}
+\input{../results-tables.tex}
+\input{figures/diagram-style.tex}
+
+\begin{document}
+\title{From Uncertainty to Predicted Benefit:\\Budgeted Test-Time Augmentation under Corruption Shift}
+\author{\IEEEauthorblockN{Zeyad Said, Rewan Mosaad, and Khaled Mohamed}
+\IEEEauthorblockA{Artificial Intelligence Science Program, Alamein International University, Egypt}}
+\maketitle
+
+\begin{abstract}
+Test-time augmentation can correct an error or introduce one. We study how to assign extra views under corruption shift in two prespecified CIFAR-10-C experiments. On 2,400 screened test IDs, noise calibration reduced mean absolute entropy-cutoff budget drift by \HOneMean{} passes per image (adjusted 97.5\% CI \HOneAdj), though the cutoff underspent and increased drift in two conditions. At exactly three logical passes per image, entropy ranking exceeded expected random by \HTwoMean{} percentage points (pp, adjusted CI \HTwoAdj). Fixed-three achieved higher descriptive accuracy. We then tested an identity-only predictor of correction probability minus harm probability on 7,200 unused screened IDs, three seeds per backbone, and 45 new corruption conditions. Signed benefit reduced accuracy relative to entropy by 0.1542 pp on ResNet-20 (adjusted 97.5\% CI $[-0.2026,-0.1064]$) and 0.1048 pp on MobileNetV2-0.5 ($[-0.1369,-0.0735]$). It prevented harmful flips but forfeited more corrections. Descriptive gains on source-noise types did not carry over to the new types. The two studies identify separate limits to budget calibration and learned recipient selection.
+\end{abstract}
+
+\begin{IEEEkeywords}
+test-time augmentation, corruption robustness, selective inference, budgeted allocation
+\end{IEEEkeywords}
+
+\section{Introduction}
+A classifier can average predictions from transformed views of a test image to reduce its sensitivity to a single view. Extra views can also turn a correct prediction into an error~\cite{shanmugam2021better}. Under a fixed inference budget, average augmentation gain is therefore insufficient to decide which images should be upgraded. An entropy cutoff poses a second problem: the fraction of images exceeding the cutoff can change under corruption shift, altering how much work the policy performs.
+
+Study V1 isolates these questions. It tests whether an entropy threshold calibrated on training-derived noise transfers better to held-out blur and digital corruptions, and whether entropy identifies recipients better than random assignment under an exact quota. Both prespecified contrasts support their respective directional hypotheses. However, the noise threshold underspends and has two adverse condition-level reversals. Entropy assignment also trails a uniform three-view prefix descriptively. These results motivate a narrower question for V2: given a fixed extra-view action and a fixed number of slots, does an estimate of the \emph{difference} between correction and harm rank recipients better than predictive uncertainty?
+
+We separate realized budget drift from recipient selection and quantify both on a locked test slice. We then test signed-benefit ranking with a common upgrade action and an exact quota, drawing on the frozen V1 ResNet-20 checkpoints and three MobileNetV2-0.5 models. A disjoint test slice provides two registered architecture-specific contrasts on new corruption types. Finally, paired flip counts, ablations and a label-only oracle show where the learned assignment lost accuracy and how much room remained under the same action. The two studies address the same allocation question through distinct test populations and within-study comparisons.
+
+\section{Related Work}
+Prior work establishes the key ingredients. Shanmugam et al.\ study helpful and harmful reversals and learn to combine views~\cite{shanmugam2021better}. Son and Kang use predictive uncertainty for selective TTA~\cite{son2023selective}, while AdapTTA varies pass counts with difficulty~\cite{mocerino2021adaptta}. SA-TTS uses stress and uncertainty signals under corruption, with different realized pass counts in its reported comparison with fixed augmentation~\cite{yang2026satts}. Mittal et al.\ learn sequential per-instance augmentation with reinforcement learning~\cite{mittal2026adaptive}. Kim et al.\ predict transform-specific losses with an auxiliary network and choose transforms for each image~\cite{kim2020learning}. Our selective arms choose recipients of a common four-view upgrade using a common identity prediction. This makes the score itself the varied component when comparing these arms.
+
+ARoute gives the closest signed-utility formulation~\cite{zhang2026aroute}. It expresses the expected gain from switching language models as the probability of a weak-wrong/strong-correct outcome minus the reverse probability. Its implemented batch ranking uses a surrogate based on only-strong-correct predictions divided by estimated incremental cost, and its matched-cost comparison uses realized costs retrospectively. V2 directly fits a ternary outcome after one view of a frozen vision backbone and compares a signed score with a help-only replay under constant incremental cost and integer quotas. Budgeted image classification also has prior content-sensitive allocation methods that choose among resolutions or other decision points~\cite{papadopoulos2026budgeted}. We make no priority claim for signed utility, learned TTA, or budgeted routing. The contribution is the prespecified comparison of their concrete instantiation with entropy and other baselines under corruption shift.
+
+\section{Methodology}
+\subsection{Shared view pool and decisions}
+Let \(p_v(c\mid x)\) be the FP32 softmax probability from view \(v\) of image \(x\) for class \(c\). The ordered views are identity, horizontal flip, and two-pixel content shifts left, right and up. Shifts use reflection padding excluding the edge pixel. Normalization follows the transform. The prediction using the first \(b\) views is the lowest-index maximizer of their arithmetic mean. V1 aggregates views in FP32. V2 stores FP32 probabilities and computes the identity features and prefix sums in FP64 during replay. The precision convention is shared by all policies within each study. Write \(a_1\) and \(a_5\) for identity and the five-view prediction. Identity entropy \(H=-\sum_c p_0(c\mid x)\log p_0(c\mid x)\) uses \(0\log 0=0\).
+
+V1 compares medians fitted on clean and noisy copies of the same held-out IDs. The frozen trigger upgrades an image when its entropy strictly exceeds the selected median. For \(N\) images with \(K\) upgrades, realized cost is \(1+4K/N\) passes per image. Relative to the target of three, we report both signed and absolute deviations.
+
+For fixed-cost experiments, a 120-image chunk with target \(b\) has
+\begin{equation}
+K = 120(b-1)/4,\qquad 120+4K =120b
+\label{eq:quota}
+\end{equation}
+logical passes. The \(K\) highest-priority inputs receive \(a_5\); all others receive \(a_1\). Score ties use ascending original ID. Fixed-\(b\) spends \(120b\) passes by applying the first \(b\) views to every image. At intermediate budgets, this uniform policy changes both the recipient and the evaluated view set relative to a selective policy. At \(b=1,5\), the policies coincide.
+
+Expected random is an exact additive comparator. With \(q=K/120\), every image has marginal upgrade probability \(q\), so expected counts are \((1-q)\) times identity counts plus \(q\) times five-view counts. V1 uses two complementary half-chunk masks at \(b=3\). V2 uses four equal-quota circular masks on a fixed hash order, such that each image belongs to \(b-1\) masks. Their mean checks the additive expectation without treating masks as independent training replicates.
+
+\subsection{Signed benefit and comparator design}
+On development data with label \(y\), define the signed target and fitted score:
+\begin{align}
+Y &= \mathrm{I}\{a_5=y\}-\mathrm{I}\{a_1=y\}\in\{-1,0,+1\},\\
+s(x)&=\widehat P(Y=+1\mid z(x))-\widehat P(Y=-1\mid z(x)).
+\end{align}
+Here \(\mathrm{I}\) denotes an indicator. A zero includes both unchanged-correct and unchanged-incorrect cases, including class changes that preserve correctness. With constant incremental cost and fixed \(K\), selecting the top \(K\) conditional expectations maximizes the sum of predicted changes in correct classifications. This follows from replacing a selected lower score with any unselected higher score. The result pertains to predicted utility. Its relation to true benefit depends on transfer to the target corruptions. The exact quota can assign slots to negative scores when all higher-ranked slots are exhausted.
+
+The feature vector \(z(x)\) consists of identity entropy, maximum softmax probability, the top-two probability margin, and nine indicators for the predicted class (class 9 is the reference). Compute continuous features in float64 from FP32 stored probabilities. Fit-only means and population SDs standardize the three continuous features; a constant feature uses scale one. The neutral outcome has logit zero. Each of the other two outcomes has an unpenalized intercept and an L2-penalized coefficient vector. We minimize unweighted mean multinomial negative log likelihood plus \(\lambda\|\beta\|_2^2/2\) with deterministic L-BFGS-B.
+
+V2 compares signed benefit with descending entropy, ascending confidence, ascending margin and expected random. Fixed-prefix TTA is the uniform-spend baseline. At \(b=3\), help-only reuses the full predictor's \(\widehat P(Y=+1)\); the entropy-only predictor fits the same ternary outcome using only entropy. We assess the full grid of five budgets and reserve \(b=3\) for primary inference. No extra model passes enter a selector. Selection observes identity probabilities alone, even when additional views have been cached for evaluation. Fig.~\ref{fig:decision} depicts the decision and scoring boundary.
+
+\begin{figure*}[t]
+\centering
+\input{figures/decision-flow.tex}
+\caption{Shared inference and V2 evaluation boundary. The full cache replays all policies, but selectors consume identity predictions only. Official labels join the condition shards only after independent replay and verification of the complete sealed matrix.}
+\label{fig:decision}
+\end{figure*}
+
+\section{Experimental Setup}
+\subsection{Backbones and training-derived development}
+Original CIFAR-10 training images~\cite{krizhevsky2009learning} are split by class and frozen hash order into 45,000 training and 5,000 held-out images. Both backbone families are independently trained from scratch at seeds 17, 41 and 83. The CIFAR ResNet-20 has option-A shortcuts and 269,722 parameters~\cite{he2016deep}. The CIFAR MobileNetV2-0.5 has a stride-one stem and first nominal 24-channel stage, inverted residual blocks with depthwise convolutions, a 1,280-channel head and 700,490 parameters~\cite{sandler2018mobilenetv2}. V2 uses the same three V1 ResNet-20 checkpoints and the three newly selected MobileNetV2 checkpoints. Fig.~\ref{fig:models} summarizes the branches. Exact stage strides, rounding and initialization are in the registered implementation.
+
+Both families use 30 FP32 epochs, cross-entropy, batch size 128, SGD with momentum 0.9, cosine decay from learning rate 0.1 and weight decay \(5{\times}10^{-4}\) on convolution and linear weights. Training uses four-pixel reflect padding, random \(32{\times}32\) crops and horizontal flips with probability \(0.5\). Channel statistics come from the unaugmented training split. We select the earliest epoch reaching maximum clean-validation accuracy and freeze BatchNorm for inference. Training runs use private deterministic Tesla T4 sessions.
+
+\begin{figure}[t]
+\centering
+\input{figures/backbones.tex}
+\caption{The CIFAR backbones evaluated at seeds 17, 41 and 83. V1 uses ResNet-20 only. V2 reuses those three checkpoints and adds three independently trained MobileNetV2-0.5 checkpoints. The architecture diagram groups stages rather than showing every convolution.}
+\label{fig:models}
+\end{figure}
+
+V1 uses one noisy copy per held-out ID, assigned by hash to four equal source-noise groups. Gaussian standard deviations are 0.06 and 0.09 on the unit intensity scale. Shot noise uses \(\mathrm{Poisson}(\lambda x)/\lambda\) with \(\lambda=250,75\). V2 splits these 5,000 held-out IDs again by a separate per-class hash order, retaining 3,500 predictor fit IDs and 1,500 predictor validation IDs. Each clean image and its noise copy stay on the same side. Per checkpoint we choose \(\lambda\) from \(\{10^{-4},10^{-3},10^{-2},10^{-1}\}\) by validation NLL, preferring stronger regularization within the registered \(10^{-8}\) tie tolerance. We keep the fit-only coefficients. The held-out subset also informed backbone selection, making predictor validation conditional on those selected models.
+
+\subsection{Locked target populations and custody}
+Both studies use the original CIFAR-10-C benchmark~\cite{hendrycks2019robustness,hendrycks2019cifarc} and follow the ciFAIR annotations~\cite{barz2020cifar}. V1 uses 2,400 screened official test IDs, twenty chunks, and motion blur, defocus blur, JPEG compression and pixelation at severities 2 and 4. V2 excludes 329 duplicate IDs, including both annotated within-test endpoints, and the 2,400 V1 exposure IDs. Independent ID selection agreed on 7,200 IDs chosen from 7,271 eligible IDs and zero overlap with V1 and registered exclusions. V2 uses 60 chunks and 75 conditions (15 types at severities 1--5). Each study uses its own fixed order across conditions.
+
+The V2 primary stratum consists of impulse noise, glass blur, zoom blur, snow, frost, fog, brightness, contrast and elastic transform at all five severities. The other strata contain 20 V1-type and 10 source-noise-type conditions. Only weather is an entirely new family relative to both V1 evaluation and non-clean development. Test images are used under the project's documented private academic access basis.
+
+V1 scoring joined labels after its 24 seals passed verification. The V2 lock binds source, checkpoints, predictors, condition hashes, IDs and numerical replay. Each of 450 model-condition shards caches five views for 7,200 IDs. The independent verifier wrote its complete label-free replay receipt before Kaggle reported a timeout. A separate integrity audit and explicit human steward approval accepted that receipt once, before label staging. The original scoring job subsequently completed. The forward hooks recorded \(6\times75\times7200\times5=16.2\) million actual cached image-view passes. The evaluation used 67.2 GPU account-meter minutes across both Kaggle accounts. Logical passes count backbone calls and omit policy overhead. FLOPs per view depend on the backbone.
+
+\subsection{Prespecified estimands and uncertainty}
+V1-H1 compares clean-minus-noise absolute budget deviation. V1-H2 compares entropy minus expected-random accuracy at three logical passes. Each seed effect averages over the same eight conditions. V2 estimates signed benefit minus entropy rank at \(b=3\) separately for the two backbones. For seed \(s\) and corruption condition \(c\), let \(d_{scj}\) be the paired difference in correct counts for chunk \(j\). For each backbone the seed-level effect in percentage points is
+\begin{equation}
+\Delta_s = \frac{100}{45\cdot7200}
+ \sum_{c\in\mathcal{C}_{\rm new}}\sum_{j=1}^{60} d_{scj}.
+\end{equation}
+The primary estimate is the mean across the three seeds. Equal weights over conditions assign each new type equal weight and do not balance the families.
+
+We report seed effects and sample SD separately from interval estimates. V1 uses 10,000 paired draws of twenty chunk positions (PCG64 seed 20261204), recomputing absolute drift after each draw. V2 uses 10,000 paired draws of sixty chunk positions (PCG64 seed 20261211). Each draw carries the same positions across policies, seeds and conditions, and across both V2 backbones. We report two-sided 95\% and Bonferroni-adjusted 97.5\% percentile intervals within each study's two-contrast family. A V2 directional hypothesis has support if the adjusted lower endpoint exceeds zero; the joint claim requires support on both backbones. The intervals describe conditional chunk variation. The shared seed labels do not make the architecture effects paired architectural replicates.
+
+\section{Results}
+\subsection{V1: observed cost and accuracy trade-offs}
+Both adjusted V1 intervals lie above zero (Table~\ref{tab:v1-effects}). Noise calibration reduced absolute drift by \HOneMean{} passes per image. The clean cutoff averaged \CleanPass{} passes per image (signed drift \CleanSigned), while the noise cutoff averaged \NoisePass{} (signed drift \NoiseSigned). In defocus blur severity 2, absolute drift rose from \DefocusBefore{} to \DefocusAfter{}, and in pixelation severity 2 from \PixelBefore{} to \PixelAfter{}. A median fitted on validation therefore neither enforces the intended target nor guarantees reduced drift in a particular condition.
+
+\begin{table}[t]
+\caption{V1 primary effects. H1 is clean-minus-noise absolute drift in passes per image. H2 is entropy-minus-random accuracy in percentage points.}
+\label{tab:v1-effects}
+\centering\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & H1 & H2 \\
+\midrule
+\PrimaryRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+At exactly 360 logical passes per chunk, entropy gained \HTwoMean{}\,pp relative to expected random. The eight descriptive condition gains span \GainMin{} to \GainMax{}\,pp. Entropy helped \RankHelp\% of images and harmed \RankHarm\%; expected random helped \RandomHelp\% and harmed \RandomHarm\%. Entropy selected more cases that could change in both directions. Uniform fixed-three achieved \FixedThreeAcc\%, exceeding entropy rank's \RankAcc\% by \RankBelowFixed{}\,pp descriptively at the same logical budget. Identity, fixed-five and threshold results contextualize that finding (Table~\ref{tab:v1-policies}). The unselected error rates in the first three entropy quartiles were \QuartileOne\%, \QuartileTwo\% and \QuartileThree\%. The highest quartile had no unselected inputs. Actual shared-cache work was \CacheForwards{} image-view passes.
+
+\begin{table}[t]
+\caption{V1 macro means. Accuracy and flip rates are percentages; accuracy SD is in percentage points across seeds. Cost and drift are passes per image.}
+\label{tab:v1-policies}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Policy & Cost & Drift & Acc.\ $\pm$ SD & Help & Harm \\
+\midrule
+\PolicyRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{V2: verified development evidence}
+Mean clean-validation accuracy was \ValMean\% (sample SD \(0.12\) pp) for the reused ResNet-20 models and \(90.45\%\) (SD \(0.25\) pp) for MobileNetV2-0.5. The latter's seed accuracies were \(90.60\%\), \(90.16\%\) and \(90.60\%\), respectively. All 48 registered candidate optimizations reported convergence. Across the six fitted backbones, the minimum unique fit-ID event supports were 135 for help and 81 for harm, above the required 20 per event. The full feature set had lower selection-validation NLL than entropy-only for each frozen backbone. These measurements concern development data and cannot establish improved target allocation.
+
+\subsection{V2: signed benefit loses accuracy on both backbones}
+Both adjusted intervals lie below zero (Table~\ref{tab:v2-effects} and Fig.~\ref{fig:v2-effects}). Neither registered improvement hypothesis was supported. The ResNet-20 effect was negative at all three seeds. MobileNetV2-0.5 seed 41 gave a small positive effect of 0.0070988 pp. All scored chunks met the exact logical quota.
+
+\begin{table}[t]
+\caption{Signed benefit minus entropy rank (pp) at three passes per image on 45 new-type conditions. The sample SD is across seeds.}
+\label{tab:v2-effects}
+\centering\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & ResNet-20 & MobileNetV2-0.5 \\
+\midrule
+Seed 17 & $-0.139198$ & $-0.097840$\\
+Seed 41 & $-0.176235$ & $+0.007099$\\
+Seed 83 & $-0.147222$ & $-0.223765$\\
+Mean $\pm$ SD & $-0.154218\pm0.019484$ & $-0.104835\pm0.115591$\\
+95\% CI & $[-0.196299,-0.112858]$ & $[-0.132716,-0.077263]$\\
+Adj.\ 97.5\% CI & $[-0.202572,-0.106377]$ & $[-0.136934,-0.073456]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/v2-primary.pdf}
+\caption{Registered V2 effects at the matched three-pass budget. Open circles mark individual seeds and diamonds mark their means. The dotted line indicates zero accuracy difference.}
+\label{fig:v2-effects}
+\end{figure}
+
+\begin{table}[t]
+\caption{Descriptive V2 contrasts at budget three (pp). Accuracy contrasts use signed benefit minus the indicated policy. Flip rates use all evaluated IDs as denominator. The oracle uses the same upgrade quota.}
+\label{tab:v2-diagnostics}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Comparison & ResNet-20 & MobileNetV2-0.5\\
+\midrule
+vs. entropy, source noise & $+0.6352$ & $+0.3468$\\
+vs. entropy, V1 types & $-0.2213$ & $-0.2396$\\
+vs. fixed-three, new types & $-0.3237$ & $-0.0893$\\
+vs. expected random, new types & $+0.3737$ & $+0.4444$\\
+vs. help-only, new types & $-0.1777$ & $-0.1058$\\
+vs. entropy-only, new types & $-0.1542$ & $-0.1048$\\
+Helpful flips vs. entropy, new & $-0.8702$ & $-0.5499$\\
+Harmful flips vs. entropy, new & $-0.7159$ & $-0.4451$\\
+Oracle minus signed, new types & $+1.9461$ & $+1.7897$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The descriptive gains on source-noise types reverse on the new types and V1 types (Table~\ref{tab:v2-diagnostics}). On the new types, signed benefit also trailed both confidence and margin ranking. At budget three, the entropy-only predictor and entropy rank made identical predictions across all 450 shards. Their recipient masks differed at four positions in one shard. Removing the harm term improved the full-feature rule descriptively on both backbones. The matched curves share endpoints and show the effect of distributing extra views uniformly or to a subset (Fig.~\ref{fig:v2-budget}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.91\textwidth]{figures/v2-budgets.pdf}
+\caption{V2 accuracy by logical passes per image. Panels show each backbone and corruption stratum. Vertical scales vary across panels. The one- and five-pass endpoints are shared across policies.}
+\label{fig:v2-budget}
+\end{figure*}
+
+Both backbones lost more helpful flips than they avoided harmful flips. On the new types, mean predicted and observed full-upgrade signed benefit were 0.00537 and 0.01123 on ResNet-20. They were 0.01018 and 0.01106 on MobileNetV2-0.5. Help Brier scores were 0.02560 and 0.02464, and harm Brier scores were 0.01647 and 0.01558. Help/harm event prevalence was 2.88/1.76\% and 2.79/1.68\%, respectively. Negative-score images made up 2.95\% and 0.16\% of budget-three recipients. The largest accuracy losses relative to entropy occurred at impulse-noise severity 2 ($-0.8611$ and $-0.5139$ pp). The supplement gives the complete corruption and severity comparisons, calibration tables, and oracle curves.
+
+\section{Discussion}
+V1 establishes why budget calibration and allocation quality need separate tests. Noise calibration improved the mean absolute deviation yet produced less than three passes on average and deteriorated on two specific conditions. Under a guaranteed quota, entropy assigned upgrades better than random but did not match the descriptive fixed-three result. Distributing two extra views to every image was competitive with using four extras on a subset. The comparison with fixed three cannot isolate ranking because the views and recipient pattern both differ.
+
+V2 holds the selective upgrade constant, so the primary difference reflects recipient choice under that action. The favorable source-noise results and adverse new-type results are consistent with limited transfer from the development noise processes. The evaluation does not identify why a particular feature or event estimate transferred poorly. A future study could register broader development corruptions and compare independently fitted scores on a new target population. The oracle shows headroom for this exact action and quota using known outcomes. It gives no evidence that an identity-only score can attain that ceiling.
+
+The mean losses correspond to about 11.1 and 7.5 fewer correct predictions per 7,200 images. Both point estimates have magnitudes below the prespecified 0.20 pp publication-triage scale, while the ResNet-20 interval includes losses slightly greater than that scale. The scale is an interpretive benchmark. Hypothesis decisions follow the adjusted intervals and the directional rule specified before scoring.
+
+\section{Conclusion}
+V1 shows that noise calibration can reduce mean threshold drift while leaving underspending and worse drift in some conditions. Under the exact quota, entropy ranked recipients better than random, and fixed-three achieved the higher descriptive accuracy. V2 tested a signed-benefit predictor under the same recipient action and found lower accuracy than entropy on both backbones in the registered new-type scope. The results identify a concrete limit to transferring an estimated correction--harm trade-off across corruptions.
+
+\section*{Limitations}
+CIFAR-10-C uses synthetic corruptions on small images. Three seeds and two backbones do not establish performance on other datasets, architectures, views or streams. Published duplicate annotations may miss similar examples. V1 and V2 use distinct test populations and V2 evaluates additional conditions, so a cross-study macro difference is descriptive at best. The same clean held-out IDs support backbone selection and predictor development, so their validation statistics are conditional on selected models. The bootstrap conditions on the observed models, image order and corruption set, and does not sample new training seeds or corruption families. The experiment groups homogeneous conditions offline. It measures passes and cache work, while online latency, energy and scheduling costs remain unmeasured.
+
+\section*{Author Contributions}
+\textbf{Zeyad Said} (Conceptualization, Methodology, Supervision, Validation) developed the research concept and experimental methodology, oversaw implementation, and verified reproducibility.
+\textbf{Rewan Mosaad} (Investigation, Formal analysis, Writing -- review \& editing) reviewed the literature, analyzed the theoretical basis, and prepared the manuscript.
+\textbf{Khaled Mohamed} (Investigation, Formal analysis, Visualization) performed experimental evaluation, statistical analysis, and results visualization.
+
+\section*{LLM-Use Statement}
+The team used ChatGPT for scientific and protocol review and OpenAI Codex for software, experiment orchestration, cross-checks, figure generation and manuscript drafting and editing. The named human authors are responsible for verifying the claims, citations, code and results and approving the final submission.
+
+\bibliographystyle{IEEEtran}
+\bibliography{../references,references-v2}
+
+\appendices
+\section{Reproducibility Checklist}
+\begin{itemize}
+\item \textbf{Design and data.} The repository records both frozen protocols, duplicate rules, split identities, corruption ordering, selected checkpoints and label separation. Official images, predictions, labels, model weights and private permissions stay in controlled storage.
+\item \textbf{Runtime.} The Task 15 lock records source commit 676d2bbe981c, Python 3.13.16, NumPy 2.1.3 and SciPy 1.17.1. It also pins the PyTorch 2.11.0+cu130 build, the Tesla T4 fingerprint and numerical replay.
+\item \textbf{Analysis.} The accepted Task 07 and Task 15 aggregates reproduce the tables and figures. The Task 15 manifest pins the complete release, including the separate verifier and scoring records. The independent audit reproduced both V2 primary intervals and verified the scored cells.
+\item \textbf{Build and disclosures.} The manuscript directory records source data, rendering commands, completion status and checks. The authors verify contributions and AI-use disclosure before release.
+\end{itemize}
+\end{document}
