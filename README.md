@@ -1,69 +1,32 @@
-# From Uncertainty to Predicted Benefit
-## Budgeted Test-Time Augmentation under Corruption Shift
+# Budgeted Test-Time Augmentation under Corruption Shift
 
-**AIE332 Deep Learning Research Project** · Technical release complete · Course submission pending
+This is the public scientific release of the completed AIE332 Deep Learning course project. The locked experiments, analysis and review of the final course artifacts are complete.
 
-[Live ShiftLab dashboard](https://shiftlab-research.shiftlab-public-deploy.workers.dev/) · [Research paper (PDF)](paper/unified/unified-manuscript.pdf) · [Presentation (PDF)](paper/unified-talk/presentation.pdf) · [Team responsibilities](docs/release/TEAM_RESPONSIBILITIES.md)
+When inference has a fixed budget, which images should receive extra views? Prior work established that test-time augmentation (TTA) can correct errors and overturn correct predictions. This project tests how accurately a policy meets its spending target and whether a learned score can improve which inputs receive the same fixed upgrade under corruption shift. The contribution is the controlled comparison at equal logical cost, including the transfer test and its negative result.
 
-The reviewed course candidate is frozen at [`ee1e4ef`](https://github.com/ZeyadAli999/deep-learning-research-2026/tree/ee1e4efa71507506587464df9353c2a44bf0554c). Final author approval, tagging and university submission remain separate steps. The live dashboard serves an audited deployment copy of the research results. External publication has not yet been submitted.
+## Methods and findings
 
-Which images should receive extra test-time views when inference has a fixed budget? An extra view can correct a prediction or introduce an error. We study the spending and allocation decisions separately, using frozen backbones and locked CIFAR-10-C evaluations.
+The project trains CIFAR backbones on CIFAR-10 and evaluates frozen models on disjoint, duplicate-screened CIFAR-10-C slices. Both backbones use seeds 17, 41 and 83. The selective policies choose between the identity view and a five-view average.
 
-| Study | Finding |
-|---|---|
-| V1 · Can an entropy threshold transfer? | Calibration on source noise reduced mean absolute drift by **0.3844 passes/image** (adjusted 97.5% CI [0.2952, 0.4847]). The noise threshold averaged 2.220 passes/image and increased drift in two target conditions. |
-| V1 · Does uncertainty allocate a fixed quota well? | Entropy exceeded expected random by **0.6389 pp** at three logical passes/image (adjusted 97.5% CI [0.5503, 0.7292]). Uniform fixed-three led entropy descriptively. |
-| V2 · Does predicted net benefit improve allocation? | On 45 registered new-corruption conditions at the same three-pass cost, signed benefit trailed entropy by **0.154218 pp** on ResNet-20 (adjusted CI [−0.202572, −0.106377]) and **0.104835 pp** on MobileNetV2-0.5 ([−0.136934, −0.073456]). It avoided harmful flips and lost more helpful corrections. Favorable source-noise effects did not carry over. |
+- **V1** uses CIFAR ResNet-20, 2,400 test IDs and eight corruption conditions. Source-noise threshold calibration reduced mean absolute budget drift by **0.3844 logical passes per image**. Entropy ranking exceeded expected random allocation by **0.6389 percentage points** at three logical passes per image. Uniform three-view averaging had the highest observed accuracy among those three policies. [Protocol](docs/bootcamp/FINAL_PROTOCOL.md) · [Locked evaluation](docs/bootcamp/LOCKED_EVALUATION.md) · [Aggregates](paper/results/task07)
+- **V2** adds CIFAR MobileNetV2-0.5 and uses 7,200 test IDs and 75 conditions, including 45 registered new-corruption conditions. The signed score estimates the probability of correcting an error minus the probability of harming a correct prediction. At the same three-pass quota, signed benefit trailed entropy by **0.154218 percentage points** on ResNet-20 and **0.104835 percentage points** on MobileNetV2-0.5. The archived adjusted intervals exclude zero on both backbones. Signed benefit avoided harmful reversals and lost more corrections. [Protocol](docs/v2/PROTOCOL.md) · [Reviewed results](docs/v2/evidence/task15/results/RESULTS.md)
 
-The two studies use distinct test populations. V1 uses 2,400 screened IDs and eight conditions. V2 uses 7,200 previously unused screened IDs, 75 conditions, and three frozen seeds per backbone. V2's 450 verified shards account for 16.2 million actual cache forwards. Logical passes define the fair comparison within each backbone. [Claim-to-evidence matrix](paper/unified/CLAIM_TO_EVIDENCE.md) · [V2 scientific results](docs/v2/evidence/task15/results/RESULTS.md)
+## Course submission
 
-![Original decision and steward verification diagram](docs/release/decision-flow.png)
+Instructors obtain the exact named paper, presentation and notebook through the private AIE332 course LMS assignments. The team can provide the matching LaTeX source through the same authorized academic channel. Compare the SHA-256 of each LMS file with the [submission checksum record](docs/release/LMS_SHA256SUMS), which is included in the public code release designated by the course tag. The tag identifies the public scientific code and aggregates. The checksums identify the exact privately delivered files. [Artifact and tag verification](docs/release/PUBLIC_REPRODUCTION.md#verify-the-course-artifacts)
 
-![Original CIFAR backbone diagram](docs/release/backbones.png)
+The documents under [paper/](paper) and the [earlier course checklist](docs/release/COURSE_RELEASE.md) record prior research and review milestones. The LMS checksum record identifies the final course artifacts. A separate IJCNN 2027 manuscript was prepared. Its submission and review status are tracked separately from the course release.
 
-## University submission
-
-- [Named IEEEtran paper](paper/unified/unified-manuscript.pdf) · [LaTeX source](paper/unified/main.tex)
-- [Supplement](paper/unified/unified-supplement.pdf) · [Supplement source](paper/unified/supplement.tex)
-- [Presentation](paper/unified-talk/presentation.pdf) · [Beamer source](paper/unified-talk/talk.tex) · [Speaker notes](paper/unified-talk/PRESENTER_NOTES.md) · [Defense bank](paper/unified-talk/DEFENSE_QUESTION_BANK.md) · [Personal study guides](paper/unified-talk/PERSONAL_STUDY_GUIDES.md)
-- [Submission checklist and rubric](docs/release/COURSE_RELEASE.md) · [Fresh-clone verification](docs/release/VERIFICATION.md) · [Separate publication strategy](docs/release/PUBLICATION.md)
-
-## Quick start
-
-Clone `main` for the team-facing release. The exact reviewed course candidate and its evidence commits are preserved in the repository history.
-
-```powershell
-git clone https://github.com/ZeyadAli999/deep-learning-research-2026.git
-cd deep-learning-research-2026
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-v2.txt -r requirements-report.txt --extra-index-url https://download.pytorch.org/whl/cpu
-.\.venv\Scripts\python.exe -m pytest -q
-```
-
-Use Python 3.12 for these checks. Run the following from the repository root to launch ShiftLab with Node 22.13 or newer and Python on PATH. Its build verifies the independently approved manifest and all 15 reviewed Git blobs.
-
-```powershell
-cd dashboard
-npm ci
-npm run build
-npm run preview -- --port 43215 --strictPort
-```
-
-[Live ShiftLab](https://shiftlab-research.shiftlab-public-deploy.workers.dev/) · [Local ShiftLab](http://127.0.0.1:43215/) · [Desktop](dashboard/screenshots/task19-official-desktop.jpg) · [Mobile results](dashboard/screenshots/task19-official-mobile-results.jpg) · [Dashboard verification](dashboard/INTEGRATION.md)
-
-## Repository and reproduction
+## Source and reproduction
 
 | Path | Contents |
 |---|---|
-| `src/aie332/`, `configs/`, `tests/` | Research implementation, locked settings, synthetic CPU regressions |
-| `docs/bootcamp/`, `paper/results/task06/`, `paper/results/task07/` | V1 protocol and historical training/evaluation evidence |
-| `docs/v2/` | V2 protocol, registered statistics, training evidence and steward aggregate release |
-| `paper/unified/`, `paper/unified-talk/` | Primary submission sources, rendered documents and figure assets |
-| `dashboard/` | ShiftLab source, build, validation and screenshots |
-| `paper/final-manuscript.pdf`, `paper/RELEASE.md` | Archival V1 course release and audit history |
+| [src/aie332/](src/aie332) | Data and preprocessing, both backbones, training, TTA, V1 allocation, V2 prediction and evaluation |
+| [configs/](configs), [tests/](tests), [scripts/](scripts) | Locked settings, regression suite, execution entry points and reporting |
+| [V1 training evidence](paper/results/task06), [V1 evaluation evidence](paper/results/task07) | Epoch records and locked results |
+| [V2 training evidence](docs/v2/evidence/task14), [V2 evaluation evidence](docs/v2/evidence/task15) | Fit diagnostics, aggregate manifest and independent scoring evidence |
+| [Public CPU reproduction](docs/release/PUBLIC_REPRODUCTION.md), [final course bibliography](docs/release/COURSE_REFERENCES.bib) | Environment, commands, provenance and citation records |
 
-The [verification guide](docs/release/VERIFICATION.md) gives the aggregate and PDF build commands. Repository access permits aggregate reproduction and synthetic testing. Rerunning locked target inference or the private per-chunk bootstrap requires authorized data, labels, predictions, frozen checkpoints and the qualified steward environment. Those artifacts stay in controlled storage.
+The [scientific source snapshot](https://github.com/ZeyadAli999/deep-learning-research-2026/tree/ee1e4efa71507506587464df9353c2a44bf0554c) pins the implementation used for the course notebook. The public bundle supports CPU regressions and aggregate replay. A fresh V2 bootstrap or official inference requires authorized private inputs. Rank-band and transfer analyses are retrospective. The estimates condition on the evaluated fits, test slices and synthetic corruptions. Logical passes measure policy cost. Deployment latency, throughput and energy were outside the evaluation.
 
-The two studies use synthetic corruptions, screened CIFAR IDs, a single upgrade action and three observed seeds per backbone. The paired intervals condition on those models and conditions. The evaluation measures logical passes and offline cache work. Generalization to other datasets and online latency require separate evidence.
-
-**Authors and AI use.** The manuscript preserves the author order of Zeyad Said, Rewan Mosaad and Khaled Mohamed and uses the confirmed responsibility allocation. Each author should retain evidence of their own work. See the [team responsibility matrix](docs/release/TEAM_RESPONSIBILITIES.md). ChatGPT assisted with scientific review and Codex assisted with implementation, orchestration, checks, figures and drafting. The human authors verify the claims, citations, artifacts and final disclosures.
+**AI use.** ChatGPT and OpenAI Codex assisted with protocol and literature review, coding, orchestration, checks, figures, drafting and editing. The human authors are responsible for the methods, results, references and final artifacts.
